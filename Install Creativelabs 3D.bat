@@ -1,0 +1,24 @@
+@echo off
+rem Creativelabs 3D installer: prepares the app shell, then opens the setup wizard.
+title Creativelabs 3D - Setup
+cd /d "%~dp0"
+where node >nul 2>nul
+if errorlevel 1 (
+  echo Node.js is required for the app shell. Installing it with winget...
+  winget install --id OpenJS.NodeJS.LTS -e --accept-package-agreements --accept-source-agreements
+  echo.
+  echo Node.js was installed. Please close this window and run this file again.
+  pause
+  exit /b 0
+)
+cd desktop
+call npm install || goto :fail
+call npm run build || goto :fail
+cd ..
+rem --setup forces the wizard even if everything is already installed (repair / update)
+start "" /b cmd /c "cd desktop && npx electron dist-electron\main.js --setup"
+exit /b 0
+:fail
+echo.
+echo Setup could not prepare the app. See the messages above.
+pause

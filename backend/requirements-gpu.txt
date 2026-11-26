@@ -1,0 +1,90 @@
+# Installed on top of requirements.txt for either GPU backend (MESH_BACKEND=
+# triposr or sf3d — both need this shared base).
+#
+# CUDA 11.8 build of torch, not the driver's newer 12.5 — this specific
+# version was chosen because SF3D's native extensions (texture_baker,
+# uv_unwrapper) build via torch's own CUDAExtension mechanism, which hard-
+# fails if the system nvcc's major version doesn't match the one torch was
+# built against. Only CUDA 11.8's nvcc was already installed on this
+# machine; reinstalling torch for 11.8 was far less disruptive than
+# installing a second CUDA toolkit. torchmcubes (TripoSR's own native
+# extension) works fine either way.
+--extra-index-url https://download.pytorch.org/whl/cu118
+torch==2.4.1+cu118
+torchvision==0.19.1+cu118
+
+rembg==2.0.60
+onnxruntime-gpu
+omegaconf==2.3.0
+einops==0.8.0
+transformers==4.47.1
+huggingface-hub==0.27.0
+accelerate==1.2.1
+safetensors==0.4.5
+
+# Text-to-image stage (SDXL Turbo) feeding both backends' image-to-mesh step.
+diffusers==0.31.0
+
+# --- TripoSR-only (MESH_BACKEND=triposr) ---
+#
+# UV texture baking (sharper than TripoSR's default vertex-color output).
+xatlas==0.0.9
+moderngl==5.10.0
+
+# Mesh cleanup: quadric decimation to trim marching cubes' excess triangle
+# density (used by trimesh's simplify_quadric_decimation).
+fast_simplification
+
+# TripoSR isn't on PyPI; clone its source next to app/ (imported via
+# sys.path in pipeline.py, not pip-installed):
+#   git clone https://github.com/VAST-AI-Research/TripoSR vendor/TripoSR
+# Its weights (stabilityai/TripoSR) download automatically from
+# Hugging Face on first run.
+#
+# Its marching-cubes step depends on `torchmcubes`, a CUDA C++ extension
+# with no prebuilt Windows wheel. Building it needs MSVC's cl.exe (VS
+# Build Tools, "Desktop development with C++" workload) and CUDA's nvcc
+# both on PATH, e.g. from an "x64 Native Tools Command Prompt":
+#   pip install --no-build-isolation --config-settings=cmake.build-type=Release scikit-build-core cmake ninja pybind11
+#   pip install --no-build-isolation --config-settings=cmake.build-type=Release git+https://github.com/tatsy/torchmcubes.git
+# If the link step fails with "cannot open file 'python310_d.lib'", that's
+# a known pybind11-on-Windows quirk (pyconfig.h emits a debug-lib #pragma
+# even in a release build). Fix by copying the release import lib under
+# that name once, in your Python install's libs/ folder:
+#   copy Python3xx\libs\python3xx.lib Python3xx\libs\python3xx_d.lib
+
+# --- SF3D-only (MESH_BACKEND=sf3d, the default) ---
+#
+# jaxtyping/open_clip_torch/pynanoinstantmeshes/gpytoolbox are SF3D-specific;
+# einops/omegaconf/transformers/huggingface-hub/rembg above are shared with
+# TripoSR and intentionally left at the newer pins above rather than SF3D's
+# own (older) requirements.txt pins — nothing in SF3D's code hit a real
+# incompatibility with the newer versions in testing.
+jaxtyping==0.2.31
+open_clip_torch==2.24.0
+pynanoinstantmeshes==0.0.3
+gpytoolbox==0.2.0
+wheel
+ninja
+
+# SF3D isn't on PyPI either; clone next to app/ (same sys.path pattern):
+#   git clone https://github.com/Stability-AI/stable-fast-3d vendor/stable-fast-3d
+# Its weights (stabilityai/stable-fast-3d) are GATED on Hugging Face under
+# the Stability AI Community License (free for personal/commercial use
+# under $1M/year revenue, attribution required if you distribute — see
+# vendor/stable-fast-3d/LICENSE.md). You must:
+#   1. Log into huggingface.co, visit huggingface.co/stabilityai/stable-fast-3d,
+#      and click "Agree and access repository" (auto-approved).
+#   2. Create a read token at huggingface.co/settings/tokens.
+#   3. `huggingface-cli login` (or huggingface_hub.login(token=...)) with it.
+#
+# Two native extensions (texture_baker: CUDA, uv_unwrapper: CPU-only) build
+# via torch's standard CUDAExtension/CppExtension mechanism — simpler than
+# TripoSR's CMake-based torchmcubes, but still needs MSVC + matching nvcc
+# from an "x64 Native Tools Command Prompt", plus one extra env var:
+#   set DISTUTILS_USE_SDK=1
+#   cd vendor/stable-fast-3d/texture_baker && pip install --no-build-isolation .
+#   cd ../uv_unwrapper && pip install --no-build-isolation .
+# Without DISTUTILS_USE_SDK=1, the build fails with "It seems that the VC
+# environment is activated but DISTUTILS_USE_SDK is not set" — torch's own
+# cpp_extension refuses to guess which VC toolchain you mean otherwise.

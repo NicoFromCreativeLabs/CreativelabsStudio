@@ -1,0 +1,697 @@
+diff --git a/hy3dpaint/custom_rasterizer/lib/custom_rasterizer_kernel/grid_neighbor.cpp b/hy3dpaint/custom_rasterizer/lib/custom_rasterizer_kernel/grid_neighbor.cpp
+index f02bcba..a23c8f9 100644
+--- a/hy3dpaint/custom_rasterizer/lib/custom_rasterizer_kernel/grid_neighbor.cpp
++++ b/hy3dpaint/custom_rasterizer/lib/custom_rasterizer_kernel/grid_neighbor.cpp
+@@ -394,8 +394,8 @@ std::vector<std::vector<torch::Tensor>> build_hierarchy(std::vector<torch::Tenso
+     std::vector<torch::Tensor> grid_evencorners(grids.size());
+     std::vector<torch::Tensor> grid_oddcorners(grids.size());
+ 
+-    texture_positions[0] = torch::zeros({seq2pos.size() / 3, 3}, float_options);
+-    texture_positions[1] = torch::zeros({seq2pos.size() / 3}, float_options);
++    texture_positions[0] = torch::zeros({(int64_t)(seq2pos.size() / 3), (int64_t)3}, float_options);
++    texture_positions[1] = torch::zeros({(int64_t)(seq2pos.size() / 3)}, float_options);
+     float* positions_out_ptr = texture_positions[0].data_ptr<float>();
+     memcpy(positions_out_ptr, seq2pos.data(), sizeof(float) * seq2pos.size());
+     positions_out_ptr = texture_positions[1].data_ptr<float>();
+@@ -404,25 +404,25 @@ std::vector<std::vector<torch::Tensor>> build_hierarchy(std::vector<torch::Tenso
+     }
+ 
+     for (int i = 0; i < grids.size(); ++i) {
+-        grid_neighbors[i] = torch::zeros({grids[i].seq2grid.size(), 9}, int64_options);
+-        long* nptr = grid_neighbors[i].data_ptr<long>();
++        grid_neighbors[i] = torch::zeros({(int64_t)grids[i].seq2grid.size(), (int64_t)9}, int64_options);
++        int64_t* nptr = grid_neighbors[i].data_ptr<int64_t>();
+         for (int j = 0; j < grids[i].seq2neighbor.size(); ++j) {
+             nptr[j] = grids[i].seq2neighbor[j];
+         }
+ 
+-        grid_evencorners[i] = torch::zeros({grids[i].seq2evencorner.size()}, int64_options);
+-        grid_oddcorners[i] = torch::zeros({grids[i].seq2oddcorner.size()}, int64_options);
+-        long* dptr = grid_evencorners[i].data_ptr<long>();
++        grid_evencorners[i] = torch::zeros({(int64_t)grids[i].seq2evencorner.size()}, int64_options);
++        grid_oddcorners[i] = torch::zeros({(int64_t)grids[i].seq2oddcorner.size()}, int64_options);
++        int64_t* dptr = grid_evencorners[i].data_ptr<int64_t>();
+         for (int j = 0; j < grids[i].seq2evencorner.size(); ++j) {
+             dptr[j] = grids[i].seq2evencorner[j];
+         }
+-        dptr = grid_oddcorners[i].data_ptr<long>();
++        dptr = grid_oddcorners[i].data_ptr<int64_t>();
+         for (int j = 0; j < grids[i].seq2oddcorner.size(); ++j) {
+             dptr[j] = grids[i].seq2oddcorner[j];
+         }            
+         if (i + 1 < grids.size()) {
+-            grid_downsamples[i] = torch::zeros({grids[i].downsample_seq.size()}, int64_options);
+-            long* dptr = grid_downsamples[i].data_ptr<long>();
++            grid_downsamples[i] = torch::zeros({(int64_t)grids[i].downsample_seq.size()}, int64_options);
++            int64_t* dptr = grid_downsamples[i].data_ptr<int64_t>();
+             for (int j = 0; j < grids[i].downsample_seq.size(); ++j) {
+                 dptr[j] = grids[i].downsample_seq[j];
+             }
+@@ -534,9 +534,9 @@ std::vector<std::vector<torch::Tensor>> build_hierarchy_with_feat(
+     std::vector<torch::Tensor> grid_evencorners(grids.size());
+     std::vector<torch::Tensor> grid_oddcorners(grids.size());
+ 
+-    texture_positions[0] = torch::zeros({seq2pos.size() / 3, 3}, float_options);
+-    texture_positions[1] = torch::zeros({seq2pos.size() / 3}, float_options);
+-    texture_feats[0] = torch::zeros({seq2feat.size() / feat_channel, feat_channel}, float_options);
++    texture_positions[0] = torch::zeros({(int64_t)(seq2pos.size() / 3), (int64_t)3}, float_options);
++    texture_positions[1] = torch::zeros({(int64_t)(seq2pos.size() / 3)}, float_options);
++    texture_feats[0] = torch::zeros({(int64_t)(seq2feat.size() / feat_channel), (int64_t)feat_channel}, float_options);
+     float* positions_out_ptr = texture_positions[0].data_ptr<float>();
+     memcpy(positions_out_ptr, seq2pos.data(), sizeof(float) * seq2pos.size());
+     positions_out_ptr = texture_positions[1].data_ptr<float>();
+@@ -547,24 +547,24 @@ std::vector<std::vector<torch::Tensor>> build_hierarchy_with_feat(
+     memcpy(feats_out_ptr, seq2feat.data(), sizeof(float) * seq2feat.size());
+ 
+     for (int i = 0; i < grids.size(); ++i) {
+-        grid_neighbors[i] = torch::zeros({grids[i].seq2grid.size(), 9}, int64_options);
+-        long* nptr = grid_neighbors[i].data_ptr<long>();
++        grid_neighbors[i] = torch::zeros({(int64_t)grids[i].seq2grid.size(), (int64_t)9}, int64_options);
++        int64_t* nptr = grid_neighbors[i].data_ptr<int64_t>();
+         for (int j = 0; j < grids[i].seq2neighbor.size(); ++j) {
+             nptr[j] = grids[i].seq2neighbor[j];
+         }
+-        grid_evencorners[i] = torch::zeros({grids[i].seq2evencorner.size()}, int64_options);
+-        grid_oddcorners[i] = torch::zeros({grids[i].seq2oddcorner.size()}, int64_options);
+-        long* dptr = grid_evencorners[i].data_ptr<long>();
++        grid_evencorners[i] = torch::zeros({(int64_t)grids[i].seq2evencorner.size()}, int64_options);
++        grid_oddcorners[i] = torch::zeros({(int64_t)grids[i].seq2oddcorner.size()}, int64_options);
++        int64_t* dptr = grid_evencorners[i].data_ptr<int64_t>();
+         for (int j = 0; j < grids[i].seq2evencorner.size(); ++j) {
+             dptr[j] = grids[i].seq2evencorner[j];
+         }
+-        dptr = grid_oddcorners[i].data_ptr<long>();
++        dptr = grid_oddcorners[i].data_ptr<int64_t>();
+         for (int j = 0; j < grids[i].seq2oddcorner.size(); ++j) {
+             dptr[j] = grids[i].seq2oddcorner[j];
+         }
+         if (i + 1 < grids.size()) {
+-            grid_downsamples[i] = torch::zeros({grids[i].downsample_seq.size()}, int64_options);
+-            long* dptr = grid_downsamples[i].data_ptr<long>();
++            grid_downsamples[i] = torch::zeros({(int64_t)grids[i].downsample_seq.size()}, int64_options);
++            int64_t* dptr = grid_downsamples[i].data_ptr<int64_t>();
+             for (int j = 0; j < grids[i].downsample_seq.size(); ++j) {
+                 dptr[j] = grids[i].downsample_seq[j];
+             }
+diff --git a/hy3dpaint/custom_rasterizer/lib/custom_rasterizer_kernel/rasterizer.cpp b/hy3dpaint/custom_rasterizer/lib/custom_rasterizer_kernel/rasterizer.cpp
+index b3ff69f..4af6eeb 100644
+--- a/hy3dpaint/custom_rasterizer/lib/custom_rasterizer_kernel/rasterizer.cpp
++++ b/hy3dpaint/custom_rasterizer/lib/custom_rasterizer_kernel/rasterizer.cpp
+@@ -100,24 +100,24 @@ std::vector<torch::Tensor> rasterize_image_cpu(torch::Tensor V, torch::Tensor F,
+     auto INT64_options = torch::TensorOptions().dtype(torch::kInt64).requires_grad(false);
+     auto findices = torch::zeros({height, width}, options);
+     INT64 maxint = (INT64)MAXINT * (INT64)MAXINT + (MAXINT - 1);
+-    auto z_min = torch::ones({height, width}, INT64_options) * (long)maxint;
++    auto z_min = torch::ones({height, width}, INT64_options) * (int64_t)maxint;
+ 
+     if (!use_depth_prior) {
+         for (int i = 0; i < num_faces; ++i) {
+             rasterizeImagecoordsKernelCPU(V.data_ptr<float>(), F.data_ptr<int>(), 0,
+-                (INT64*)z_min.data_ptr<long>(), occlusion_truncation, width, height, num_vertices, num_faces, i); 
++                (INT64*)z_min.data_ptr<int64_t>(), occlusion_truncation, width, height, num_vertices, num_faces, i); 
+         }
+     } else {
+         for (int i = 0; i < num_faces; ++i)
+             rasterizeImagecoordsKernelCPU(V.data_ptr<float>(), F.data_ptr<int>(), D.data_ptr<float>(),
+-                (INT64*)z_min.data_ptr<long>(), occlusion_truncation, width, height, num_vertices, num_faces, i);
++                (INT64*)z_min.data_ptr<int64_t>(), occlusion_truncation, width, height, num_vertices, num_faces, i);
+     }
+ 
+     auto float_options = torch::TensorOptions().dtype(torch::kFloat32).requires_grad(false);
+     auto barycentric = torch::zeros({height, width, 3}, float_options);
+     for (int i = 0; i < width * height; ++i)
+         barycentricFromImgcoordCPU(V.data_ptr<float>(), F.data_ptr<int>(),
+-            findices.data_ptr<int>(), (INT64*)z_min.data_ptr<long>(), width, height, num_vertices, num_faces, barycentric.data_ptr<float>(), i);
++            findices.data_ptr<int>(), (INT64*)z_min.data_ptr<int64_t>(), width, height, num_vertices, num_faces, barycentric.data_ptr<float>(), i);
+ 
+     return {findices, barycentric};
+ }
+diff --git a/hy3dpaint/custom_rasterizer/lib/custom_rasterizer_kernel/rasterizer_gpu.cu b/hy3dpaint/custom_rasterizer/lib/custom_rasterizer_kernel/rasterizer_gpu.cu
+index 709c1b8..cc6f354 100644
+--- a/hy3dpaint/custom_rasterizer/lib/custom_rasterizer_kernel/rasterizer_gpu.cu
++++ b/hy3dpaint/custom_rasterizer/lib/custom_rasterizer_kernel/rasterizer_gpu.cu
+@@ -108,20 +108,20 @@ std::vector<torch::Tensor> rasterize_image_gpu(torch::Tensor V, torch::Tensor F,
+     auto INT64_options = torch::TensorOptions().dtype(torch::kInt64).device(torch::kCUDA, device_id).requires_grad(false);
+     auto findices = torch::zeros({height, width}, options);
+     INT64 maxint = (INT64)MAXINT * (INT64)MAXINT + (MAXINT - 1);
+-    auto z_min = torch::ones({height, width}, INT64_options) * (long)maxint;
++    auto z_min = torch::ones({height, width}, INT64_options) * (int64_t)maxint;
+ 
+     if (!use_depth_prior) {
+         rasterizeImagecoordsKernelGPU<<<(num_faces+255)/256,256,0,at::cuda::getCurrentCUDAStream()>>>(V.data_ptr<float>(), F.data_ptr<int>(), 0,
+-            (INT64*)z_min.data_ptr<long>(), occlusion_truncation, width, height, num_vertices, num_faces); 
++            (INT64*)z_min.data_ptr<int64_t>(), occlusion_truncation, width, height, num_vertices, num_faces); 
+     } else {
+         rasterizeImagecoordsKernelGPU<<<(num_faces+255)/256,256,0,at::cuda::getCurrentCUDAStream()>>>(V.data_ptr<float>(), F.data_ptr<int>(), D.data_ptr<float>(),
+-            (INT64*)z_min.data_ptr<long>(), occlusion_truncation, width, height, num_vertices, num_faces); 
++            (INT64*)z_min.data_ptr<int64_t>(), occlusion_truncation, width, height, num_vertices, num_faces); 
+     }
+ 
+     auto float_options = torch::TensorOptions().dtype(torch::kFloat32).device(torch::kCUDA, device_id).requires_grad(false);
+     auto barycentric = torch::zeros({height, width, 3}, float_options);
+     barycentricFromImgcoordGPU<<<(width * height + 255)/256, 256>>>(V.data_ptr<float>(), F.data_ptr<int>(),
+-        findices.data_ptr<int>(), (INT64*)z_min.data_ptr<long>(), width, height, num_vertices, num_faces, barycentric.data_ptr<float>());
++        findices.data_ptr<int>(), (INT64*)z_min.data_ptr<int64_t>(), width, height, num_vertices, num_faces, barycentric.data_ptr<float>());
+ 
+     return {findices, barycentric};
+ }
+diff --git a/hy3dpaint/hunyuanpaintpbr/pipeline.py b/hy3dpaint/hunyuanpaintpbr/pipeline.py
+index 871dae5..1d2fac0 100644
+--- a/hy3dpaint/hunyuanpaintpbr/pipeline.py
++++ b/hy3dpaint/hunyuanpaintpbr/pipeline.py
+@@ -626,6 +626,12 @@ class HunyuanPaintPipeline(StableDiffusionPipeline):
+         # 7. Denoising loop
+         num_warmup_steps = len(timesteps) - num_inference_steps * self.scheduler.order
+         self._num_timesteps = len(timesteps)
++        # The reference-stream UNet (a full copy, ~2GB) only runs on the first step to
++        # build the cached reference features; park it in system RAM afterwards so the
++        # remaining steps fit in 8GB instead of spilling into shared memory.
++        _unet_dual = getattr(self.unet, "unet_dual", None)
++        if _unet_dual is not None and torch.cuda.is_available():
++            _unet_dual.to(device)
+         with self.progress_bar(total=num_inference_steps) as progress_bar:
+             for i, t in enumerate(timesteps):
+                 if self.interrupt:
+@@ -655,6 +661,21 @@ class HunyuanPaintPipeline(StableDiffusionPipeline):
+                     return_dict=False,
+                     **kwargs,
+                 )[0]
++                if torch.cuda.is_available():
++                    import time as _t
++                    _now = _t.time()
++                    _cb = getattr(self, "progress_cb", None)
++                    if _cb is not None:
++                        _cb(i, len(timesteps))
++                    if i > 0:
++                        print(f"[STEP] denoise step {i} took {_now - getattr(self, '_t_last', _now):.1f}s", flush=True)
++                    self._t_last = _now
++                if i == 0 and torch.cuda.is_available():
++                    print(f"[VRAM] after first UNet call: allocated={torch.cuda.memory_allocated()/1e9:.2f}GB peak={torch.cuda.max_memory_allocated()/1e9:.2f}GB", flush=True)
++                    torch.cuda.reset_peak_memory_stats()
++                if i == 0 and _unet_dual is not None and torch.cuda.is_available():
++                    _unet_dual.to("cpu")
++                    torch.cuda.empty_cache()
+                 latents = rearrange(latents, "b n_pbr n c h w -> (b n_pbr n) c h w")
+                 # perform guidance
+                 if self.do_classifier_free_guidance:
+@@ -714,7 +735,16 @@ class HunyuanPaintPipeline(StableDiffusionPipeline):
+                         callback(step_idx, t, latents)
+ 
+         if not output_type == "latent":
+-            image = self.vae.decode(latents / self.vae.config.scaling_factor, return_dict=False, generator=generator)[0]
++            if torch.cuda.is_available():
++                print(f"[VRAM] denoise loop done: peak={torch.cuda.max_memory_allocated()/1e9:.2f}GB", flush=True)
++                torch.cuda.reset_peak_memory_stats()
++            # Decode one image at a time: the 12 full-resolution decodes at once need ~6GB.
++            scaled = latents / self.vae.config.scaling_factor
++            image = torch.cat(
++                [self.vae.decode(scaled[j : j + 1], return_dict=False, generator=generator)[0] for j in range(scaled.shape[0])]
++            )
++            if torch.cuda.is_available():
++                print(f"[VRAM] vae decode done: peak={torch.cuda.max_memory_allocated()/1e9:.2f}GB", flush=True)
+             image, has_nsfw_concept = self.run_safety_checker(image, device, prompt_embeds.dtype)
+         else:
+             image = latents
+diff --git a/hy3dpaint/hunyuanpaintpbr/unet/modules.py b/hy3dpaint/hunyuanpaintpbr/unet/modules.py
+index 55f0404..41251d5 100644
+--- a/hy3dpaint/hunyuanpaintpbr/unet/modules.py
++++ b/hy3dpaint/hunyuanpaintpbr/unet/modules.py
+@@ -48,8 +48,11 @@ class Dino_v2(nn.Module):
+ 
+     def __init__(self, dino_v2_path):
+         super(Dino_v2, self).__init__()
+-        self.dino_processor = AutoImageProcessor.from_pretrained(dino_v2_path)
+-        self.dino_v2 = AutoModel.from_pretrained(dino_v2_path)
++        import os
++
++        _cache = os.environ.get("HY_PAINT_HF_HUB") or None
++        self.dino_processor = AutoImageProcessor.from_pretrained(dino_v2_path, cache_dir=_cache)
++        self.dino_v2 = AutoModel.from_pretrained(dino_v2_path, cache_dir=_cache)
+ 
+         for param in self.parameters():
+             param.requires_grad = False
+diff --git a/hy3dpaint/textureGenPipeline.py b/hy3dpaint/textureGenPipeline.py
+index a582892..abc626f 100644
+--- a/hy3dpaint/textureGenPipeline.py
++++ b/hy3dpaint/textureGenPipeline.py
+@@ -34,6 +34,23 @@ from diffusers.utils import logging as diffusers_logging
+ diffusers_logging.set_verbosity(50)
+ 
+ 
++import time
++
++_T0 = [time.time()]
++# Optional hook set by the app: called as PROGRESS(label) at every stage boundary.
++PROGRESS = [None]
++
++
++def _vram_checkpoint(label):
++    """Report time + VRAM at a pipeline stage boundary (and notify the app's progress hook)."""
++    torch.cuda.synchronize()
++    allocated = torch.cuda.memory_allocated() / 1e9
++    peak = torch.cuda.max_memory_allocated() / 1e9
++    print(f"[VRAM] +{time.time() - _T0[0]:.0f}s {label}: allocated={allocated:.2f}GB peak_so_far={peak:.2f}GB", flush=True)
++    if PROGRESS[0] is not None:
++        PROGRESS[0](label)
++
++
+ class Hunyuan3DPaintConfig:
+     def __init__(self, max_num_view, resolution):
+         self.device = "cuda"
+@@ -90,7 +107,9 @@ class Hunyuan3DPaintPipeline:
+         print("Models Loaded.")
+ 
+     @torch.no_grad()
+-    def __call__(self, mesh_path=None, image_path=None, output_mesh_path=None, use_remesh=True, save_glb=True):
++    def __call__(
++        self, mesh_path=None, image_path=None, output_mesh_path=None, use_remesh=True, save_glb=True, reference_views=None
++    ):
+         """Generate texture for 3D mesh using multiview diffusion"""
+         # Ensure image_prompt is a list
+         if isinstance(image_path, str):
+@@ -102,6 +121,7 @@ class Hunyuan3DPaintPipeline:
+         else:
+             image_prompt = image_path
+ 
++        _T0[0] = time.time()
+         # Process mesh
+         path = os.path.dirname(mesh_path)
+         if use_remesh:
+@@ -115,9 +135,12 @@ class Hunyuan3DPaintPipeline:
+             output_mesh_path = os.path.join(path, f"textured_mesh.obj")
+ 
+         # Load mesh
++        _vram_checkpoint("after remesh")
+         mesh = trimesh.load(processed_mesh_path)
+         mesh = mesh_uv_wrap(mesh)
++        _vram_checkpoint("after uv wrap")
+         self.render.load_mesh(mesh=mesh)
++        _vram_checkpoint("after mesh load")
+ 
+         ########### View Selection #########
+         selected_camera_elevs, selected_camera_azims, selected_view_weights = self.view_processor.bake_view_selection(
+@@ -132,6 +155,7 @@ class Hunyuan3DPaintPipeline:
+         )
+         position_maps = self.view_processor.render_position_multiview(selected_camera_elevs, selected_camera_azims)
+ 
++        _vram_checkpoint("after normal/position render")
+         ##########  Style  ###########
+         image_caption = "high quality"
+         image_style = []
+@@ -145,6 +169,7 @@ class Hunyuan3DPaintPipeline:
+         image_style = [image.convert("RGB") for image in image_style]
+ 
+         ###########  Multiview  ##########
++        _vram_checkpoint("before multiview diffusion")
+         multiviews_pbr = self.models["multiview_model"](
+             image_style,
+             normal_maps + position_maps,
+@@ -152,6 +177,7 @@ class Hunyuan3DPaintPipeline:
+             custom_view_size=self.config.resolution,
+             resize_input=True,
+         )
++        _vram_checkpoint("after multiview diffusion")
+         ###########  Enhance  ##########
+         enhance_images = {}
+         enhance_images["albedo"] = copy.deepcopy(multiviews_pbr["albedo"])
+@@ -161,12 +187,23 @@ class Hunyuan3DPaintPipeline:
+             enhance_images["albedo"][i] = self.models["super_model"](enhance_images["albedo"][i])
+             enhance_images["mr"][i] = self.models["super_model"](enhance_images["mr"][i])
+ 
++        _vram_checkpoint("after super-res enhance")
+         ###########  Bake  ##########
+         for i in range(len(enhance_images)):
+             enhance_images["albedo"][i] = enhance_images["albedo"][i].resize(
+                 (self.config.render_size, self.config.render_size)
+             )
+             enhance_images["mr"][i] = enhance_images["mr"][i].resize((self.config.render_size, self.config.render_size))
++        _vram_checkpoint("after resize for bake")
++        self.last_reference_report = {}
++        if reference_views:
++            # Real photos replace the generated pixels for the angles the user supplied.
++            from utils.reference_views import apply_reference_views
++
++            apply_reference_views(
++                enhance_images["albedo"], normal_maps, reference_views, selected_view_weights, self.last_reference_report
++            )
++            print("[REF]", self.last_reference_report, flush=True)
+         texture, mask = self.view_processor.bake_from_multiview(
+             enhance_images["albedo"], selected_camera_elevs, selected_camera_azims, selected_view_weights
+         )
+@@ -176,6 +213,7 @@ class Hunyuan3DPaintPipeline:
+         )
+         mask_mr_np = (mask_mr.squeeze(-1).cpu().numpy() * 255).astype(np.uint8)
+ 
++        _vram_checkpoint("after bake")
+         ##########  inpaint  ###########
+         texture = self.view_processor.texture_inpaint(texture, mask_np)
+         self.render.set_texture(texture, force_set=True)
+@@ -183,7 +221,9 @@ class Hunyuan3DPaintPipeline:
+             texture_mr = self.view_processor.texture_inpaint(texture_mr, mask_mr_np)
+             self.render.set_texture_mr(texture_mr)
+ 
++        _vram_checkpoint("after inpaint")
+         self.render.save_mesh(output_mesh_path, downsample=True)
++        _vram_checkpoint("after save")
+ 
+         if save_glb:
+             convert_obj_to_glb(output_mesh_path, output_mesh_path.replace(".obj", ".glb"))
+diff --git a/hy3dpaint/utils/image_super_utils.py b/hy3dpaint/utils/image_super_utils.py
+index 8d56d4f..dbe746a 100644
+--- a/hy3dpaint/utils/image_super_utils.py
++++ b/hy3dpaint/utils/image_super_utils.py
+@@ -27,7 +27,7 @@ class imageSuperNet:
+             model_path=config.realesrgan_ckpt_path,
+             dni_weight=None,
+             model=model,
+-            tile=0,
++            tile=256,  # tiled: whole-image inference spiked VRAM and spilled on 8GB cards
+             tile_pad=10,
+             pre_pad=0,
+             half=True,
+diff --git a/hy3dpaint/utils/multiview_utils.py b/hy3dpaint/utils/multiview_utils.py
+index 03f0557..2546684 100644
+--- a/hy3dpaint/utils/multiview_utils.py
++++ b/hy3dpaint/utils/multiview_utils.py
+@@ -37,6 +37,7 @@ class multiviewDiffusionNet:
+         model_path = huggingface_hub.snapshot_download(
+             repo_id=config.multiview_pretrained_path,
+             allow_patterns=["hunyuan3d-paintpbr-v2-1/*"],
++            cache_dir=os.environ.get("HY_PAINT_HF_HUB") or None,
+         )
+ 
+         model_path = os.path.join(model_path, "hunyuan3d-paintpbr-v2-1")
+@@ -52,10 +53,34 @@ class multiviewDiffusionNet:
+         setattr(pipeline, "view_size", cfg.model.params.get("view_size", 320))
+         self.pipeline = pipeline.to(self.device)
+ 
++        # Low-VRAM mode (default): DINOv2-giant (2.2GB fp16) is only needed once per
++        # asset and the CLIP image encoder never, so they stay in system RAM. This is
++        # what lets the whole multiview model fit on an 8GB card.
++        self.low_vram = os.environ.get("HY_PAINT_LOW_VRAM", "1") == "1"
++        if self.low_vram and getattr(self.pipeline, "image_encoder", None) is not None:
++            self.pipeline.image_encoder.to("cpu")
++
+         if hasattr(self.pipeline.unet, "use_dino") and self.pipeline.unet.use_dino:
+             from hunyuanpaintpbr.unet.modules import Dino_v2
+             self.dino_v2 = Dino_v2(config.dino_ckpt_path).to(torch.float16)
+-            self.dino_v2 = self.dino_v2.to(self.device)
++            if not self.low_vram:
++                self.dino_v2 = self.dino_v2.to(self.device)
++        if self.low_vram:
++            torch.cuda.empty_cache()
++
++    def park(self):
++        """Move the diffusion model to system RAM (frees ~4-5GB of VRAM between texture jobs)."""
++        self.pipeline.to("cpu")
++        if getattr(self, "dino_v2", None) is not None:
++            self.dino_v2.to("cpu")
++        torch.cuda.empty_cache()
++
++    def unpark(self):
++        self.pipeline.to(self.device)
++        if self.low_vram and getattr(self.pipeline, "image_encoder", None) is not None:
++            self.pipeline.image_encoder.to("cpu")
++        if getattr(self, "dino_v2", None) is not None and not self.low_vram:
++            self.dino_v2.to(self.device)
+ 
+     def seed_everything(self, seed):
+         random.seed(seed)
+@@ -98,7 +123,12 @@ class multiviewDiffusionNet:
+         kwargs["images_position"] = position_image
+ 
+         if hasattr(self.pipeline.unet, "use_dino") and self.pipeline.unet.use_dino:
++            if self.low_vram:
++                self.dino_v2.to(self.device)
+             dino_hidden_states = self.dino_v2(input_images[0])
++            if self.low_vram:
++                self.dino_v2.to("cpu")
++                torch.cuda.empty_cache()
+             kwargs["dino_hidden_states"] = dino_hidden_states
+ 
+         sync_condition = None
+diff --git a/hy3dpaint/utils/reference_views.py b/hy3dpaint/utils/reference_views.py
+new file mode 100644
+index 0000000..e882017
+--- /dev/null
++++ b/hy3dpaint/utils/reference_views.py
+@@ -0,0 +1,259 @@
++"""Use real product photos as texture sources.
++
++The paint model generates 6 canonical views (front, right, back, left, top, bottom). When the user
++supplies real photos of other angles, they replace the generated pixels for the view they show before
++the views are baked into the UV texture, so those parts of the product are photographic instead of
++invented.
++
++View index -> camera: 0 front (elev 0, azim 0), 1 right (azim 90), 2 back (azim 180),
++3 left (azim 270), 4 top (elev 90), 5 bottom (elev -90).
++
++Which view a photo shows is decided from geometry, not from the slot the user dropped it in: "front" is
++whatever the main photo shows (for a shoe in profile that is one flank, so "back" is the OTHER flank and
++the toe/heel are the left/right views). Each photo is registered against the mesh silhouette of every
++candidate view (orientation search, principal-axis alignment, ECC affine refinement, then a gentle
++contour-matching warp), and the best one-to-one assignment is used. Photos that fit nothing are rejected.
++"""
++from __future__ import annotations
++
++import itertools
++
++import cv2
++import numpy as np
++from PIL import Image, ImageFilter
++
++VIEW_NAMES = {0: "front", 1: "right", 2: "back", 3: "left", 4: "top", 5: "bottom"}
++SLOT_VIEWS = (1, 2, 3, 4, 5)  # views a user photo may fill (0 is the main photo)
++MIN_IOU = 0.6  # fit score (IoU x aspect agreement) below this: the photo does not look like the mesh from that side
++SLOT_HINT_BONUS = 0.02  # tie-break toward the slot the user chose
++
++
++def silhouette(control_img: Image.Image) -> np.ndarray:
++    """Object mask from a rendered control map (normal/position maps have a white background)."""
++    arr = np.asarray(control_img.convert("RGB"))
++    return (arr < 250).any(axis=-1)
++
++
++def _bbox(mask: np.ndarray):
++    ys, xs = np.where(mask)
++    if len(xs) == 0:
++        return None
++    return xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
++
++
++def _principal_angle(mask: np.ndarray) -> tuple[float, float]:
++    """(angle in degrees of the long axis, elongation ratio >= 1) from image moments."""
++    ys, xs = np.nonzero(mask)
++    if len(xs) < 10:
++        return 0.0, 1.0
++    xs = xs - xs.mean()
++    ys = ys - ys.mean()
++    cov = np.cov(np.vstack([xs, ys]))
++    vals, vecs = np.linalg.eigh(cov)
++    major = vecs[:, 1]
++    ratio = float(np.sqrt(max(vals[1], 1e-9) / max(vals[0], 1e-9)))
++    return float(np.degrees(np.arctan2(major[1], major[0]))), ratio
++
++
++def _iou(a: np.ndarray, b: np.ndarray) -> float:
++    union = np.logical_or(a, b).sum()
++    return float(np.logical_and(a, b).sum() / union) if union else 0.0
++
++
++def _fit_bbox(img: Image.Image, mask: np.ndarray, size: int):
++    """Stretch the photo cut-out so its bounding box matches the mask's. Returns (canvas, aspect_factor)."""
++    box = _bbox(mask)
++    pb = _bbox(np.asarray(img.getchannel("A")) > 128)
++    if box is None or pb is None:
++        return None, 0.0
++    mx0, my0, mx1, my1 = box
++    w, h = mx1 - mx0, my1 - my0
++    if w < 4 or h < 4:
++        return None, 0.0
++    crop = img.crop(pb)
++    canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
++    canvas.paste(crop.resize((w, h), Image.LANCZOS), (mx0, my0))
++    aspect = (crop.width / crop.height) / (w / h)
++    return canvas, min(aspect, 1 / aspect) ** 1.5
++
++
++def _ecc_refine(canvas: np.ndarray, mask: np.ndarray) -> np.ndarray:
++    """Affine ECC alignment of the photo's silhouette onto the mesh's. canvas: HxWx4 uint8."""
++    size = mask.shape[0]
++    scale = 384 / size if size > 384 else 1.0
++    tgt = cv2.GaussianBlur(mask.astype(np.float32), (0, 0), 3)
++    src = cv2.GaussianBlur((canvas[..., 3] > 128).astype(np.float32), (0, 0), 3)
++    if scale != 1.0:
++        tgt = cv2.resize(tgt, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
++        src = cv2.resize(src, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
++    warp = np.eye(2, 3, dtype=np.float32)
++    try:
++        _, warp = cv2.findTransformECC(
++            tgt, src, warp, cv2.MOTION_AFFINE, (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 120, 1e-6), None, 5
++        )
++    except cv2.error:
++        return canvas
++    warp[:, 2] /= scale
++    out = cv2.warpAffine(canvas, warp, (size, size), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderValue=(0, 0, 0, 0))
++    return out
++
++
++def _sdf8(mask: np.ndarray) -> np.ndarray:
++    m = mask.astype(np.uint8)
++    d = cv2.distanceTransform(m, cv2.DIST_L2, 3) - cv2.distanceTransform(1 - m, cv2.DIST_L2, 3)
++    return (np.clip(d, -32, 32) / 64 * 255 + 128).astype(np.uint8)
++
++
++def _contour_warp(canvas: np.ndarray, mask: np.ndarray) -> np.ndarray:
++    """Small smooth non-rigid warp that pulls the photo's outline onto the mesh outline (perspective,
++    lens and proportion differences leave a residual after the affine fit)."""
++    size = mask.shape[0]
++    photo_mask = canvas[..., 3] > 128
++    flow = cv2.calcOpticalFlowFarneback(_sdf8(mask), _sdf8(photo_mask), None, 0.5, 4, 25, 4, 7, 1.5, 0)
++    limit = 0.04 * size
++    flow = np.clip(flow, -limit, limit)
++    flow = cv2.GaussianBlur(flow, (0, 0), size / 60)
++    grid_y, grid_x = np.mgrid[0:size, 0:size].astype(np.float32)
++    out = cv2.remap(
++        canvas, grid_x + flow[..., 0], grid_y + flow[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=(0, 0, 0, 0)
++    )
++    return out
++
++
++def register(photo: Image.Image, mask: np.ndarray, size: int, orientations=(0,), pca: bool = False):
++    """Register a photo cut-out to the mask. Returns (canvas RGBA PIL, score, k).
++
++    orientations: ints 0..7 (4 rotations x optional mirror) tried in turn; pca first rotates the photo so
++    its long axis matches the mask's long axis (for tilted top/bottom shots).
++    """
++    base = photo.convert("RGBA")
++    if pca:
++        pa, pr = _principal_angle(np.asarray(base.getchannel("A")) > 128)
++        ma, mr = _principal_angle(mask)
++        if pr > 1.25 and mr > 1.25:
++            base = base.rotate(pa - ma, expand=True, resample=Image.BICUBIC)
++    best = (None, 0.0, 0)
++    for k in orientations:
++        p = base.rotate(90 * (k % 4), expand=True)
++        if k >= 4:
++            p = p.transpose(Image.FLIP_LEFT_RIGHT)
++        canvas, aspect_factor = _fit_bbox(p, mask, size)
++        if canvas is None:
++            continue
++        arr = np.asarray(canvas).copy()
++        # cheap pre-score on the bbox fit so we only refine plausible orientations
++        pre = _iou(arr[..., 3] > 128, mask) * aspect_factor
++        if pre < 0.35:
++            continue
++        arr = _ecc_refine(arr, mask)
++        iou_affine = _iou(arr[..., 3] > 128, mask)
++        warped = _contour_warp(arr, mask)
++        iou_warp = _iou(warped[..., 3] > 128, mask)
++        if iou_warp > iou_affine + 0.005:
++            arr, iou = warped, iou_warp
++        else:
++            iou = iou_affine
++        score = iou * aspect_factor
++        if score > best[1]:
++            best = (Image.fromarray(arr, "RGBA"), score, k)
++    return best
++
++
++def _orientations(view: int):
++    return range(8) if view in (4, 5) else (0, 4)  # sides: as is or mirrored (photo of the pair's other shoe)
++
++
++def _fit(photo, view, masks, size):
++    m = masks[view]
++    if m.shape[0] != size:
++        m = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).resize((size, size), Image.NEAREST)) > 127
++    return register(photo, m, size, _orientations(view), pca=view in (4, 5))
++
++
++def apply_reference_views(
++    albedo_views: list,
++    control_maps: list,
++    photos: dict,
++    weights: list,
++    report: dict | None = None,
++) -> None:
++    """Replace generated albedo views by registered photos, in place.
++
++    albedo_views: per-view PIL images, control_maps: per-view normal maps (white bg),
++    photos: {key: RGBA PIL image}; a key that is a view index (0..5) is only a hint about the slot the
++    user used, every photo is matched to the view it fits best. weights: per-view bake weights (raised
++    for photo views).
++    """
++    log = report if report is not None else {}
++    masks = {i: silhouette(m) for i, m in enumerate(control_maps)}
++    size = albedo_views[0].size[0]
++
++    items = list(photos.items())
++    # score every (photo, view) pair once
++    fits: dict[tuple[int, int], tuple] = {}
++    for pi, (key, photo) in enumerate(items):
++        for view in SLOT_VIEWS:
++            if key == 0:
++                continue
++            fits[(pi, view)] = _fit(photo, view, masks, size)
++    # the main photo is the front view: register it too (its fit also tells how well the shape follows it)
++    front = [(pi, photo) for pi, (key, photo) in enumerate(items) if key == 0]
++
++    def value(pi: int, view: int) -> float:
++        score = fits[(pi, view)][1]
++        hint = items[pi][0]
++        return score + (SLOT_HINT_BONUS if hint == view else 0.0)
++
++    movable = [pi for pi, (key, _) in enumerate(items) if key != 0]
++    best_total, best_assign = -1.0, {}
++    # at most 5 photos x 5 views: exhaustive search over one-to-one assignments (a photo may stay unused)
++    options = [None, *SLOT_VIEWS]
++    for combo in itertools.product(options, repeat=len(movable)):
++        used = [v for v in combo if v is not None]
++        if len(used) != len(set(used)):
++            continue
++        total = sum(value(pi, v) for pi, v in zip(movable, combo) if v is not None and fits[(pi, v)][1] >= MIN_IOU)
++        if total > best_total:
++            best_total, best_assign = total, {pi: v for pi, v in zip(movable, combo) if v is not None}
++
++    assigned: dict[int, tuple] = {}  # view -> (canvas, score, source key)
++    for pi, view in best_assign.items():
++        canvas, score, _ = fits[(pi, view)]
++        key = items[pi][0]
++        label = f"photo{pi}"
++        if score < MIN_IOU or canvas is None:
++            log[f"rejected_{label}"] = True
++            continue
++        assigned[view] = (canvas, score, key)
++        log[f"{label}_is_{VIEW_NAMES[view]}"] = round(score, 3)
++        if key in VIEW_NAMES and key != view:
++            log[f"relabelled_{VIEW_NAMES.get(key, key)}_as_{VIEW_NAMES[view]}"] = True
++    for pi in movable:
++        if pi not in best_assign or fits.get((pi, best_assign[pi]), (None, 0))[1] < MIN_IOU:
++            log[f"rejected_photo{pi}"] = True
++
++    for pi, photo in front:
++        canvas, score, _ = register(photo, _mask_at(masks[0], size), size, (0,), pca=False)
++        log["iou_front"] = round(score, 3)
++        if canvas is not None and score >= MIN_IOU:
++            assigned[0] = (canvas, score, 0)
++        else:
++            log["rejected_front"] = True
++
++    for view, (canvas, score, _) in assigned.items():
++        name = VIEW_NAMES[view]
++        log[f"iou_{name}"] = round(score, 3)
++        mask = _mask_at(masks[view], size)
++        # Use the photo only inside the mesh silhouette and away from its soft cut-out edge.
++        alpha = canvas.getchannel("A").point(lambda a: 255 if a > 200 else 0).filter(ImageFilter.MinFilter(5))
++        alpha = Image.fromarray((np.asarray(alpha) * mask).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.2))
++        base = albedo_views[view].convert("RGB")
++        albedo_views[view] = Image.composite(canvas.convert("RGB"), base, alpha)
++        weights[view] = max(weights[view], 1.0)
++        log[f"used_{name}"] = True
++
++
++def _mask_at(mask: np.ndarray, size: int) -> np.ndarray:
++    if mask.shape[0] == size:
++        return mask
++    return np.asarray(Image.fromarray((mask * 255).astype(np.uint8)).resize((size, size), Image.NEAREST)) > 127

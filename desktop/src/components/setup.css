@@ -1,0 +1,113 @@
+@import "@fontsource/anton/400.css";
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/jetbrains-mono/400.css";
+
+/* CreativelabsGTO brand: black on white, Anton display type, JetBrains Mono labels, square corners, pill tags. */
+.setup {
+  --ink: #000;
+  --paper: #fff;
+  --mute: #6b6b6b;
+  --line: #000;
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  overflow: auto;
+}
+.setup * { box-sizing: border-box; }
+
+.setup-top { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 18px 32px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.setup-wordmark { display: flex; align-items: center; gap: 12px; font-family: Anton, sans-serif; font-size: 22px; letter-spacing: 0.04em; }
+.setup-wordmark img { height: 32px; width: auto; }
+
+.setup-steps { display: flex; gap: 22px; margin: 0; padding: 0; list-style: none; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+.setup-steps li { display: flex; align-items: center; gap: 8px; color: var(--mute); transition: color 200ms; }
+.setup-steps li i { font-style: normal; display: grid; place-items: center; min-width: 24px; height: 20px; padding: 0 5px; border: 1px solid currentColor; border-radius: 999px; transition: background 200ms, color 200ms; }
+.setup-steps li.now { color: var(--ink); }
+.setup-steps li.now i { background: var(--ink); color: var(--paper); }
+.setup-steps li.done { color: var(--ink); }
+
+.setup-main { flex: 1; width: 100%; max-width: 980px; margin: 0 auto; padding: 40px 32px 32px; animation: setup-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes setup-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+.setup h1 { font-family: Anton, sans-serif; font-weight: 400; font-size: clamp(56px, min(13vw, 19vh), 150px); line-height: 0.95; letter-spacing: 0.005em; margin: 8px 0 22px; text-transform: uppercase; }
+.setup h1 span { display: block; animation: setup-line 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.setup h1 span:nth-child(2) { animation-delay: 90ms; }
+.setup h1 span:nth-child(3) { animation-delay: 180ms; }
+@keyframes setup-line { from { opacity: 0; transform: translateY(40px) } to { opacity: 1; transform: none } }
+.setup h2 { font-family: Anton, sans-serif; font-weight: 400; font-size: 56px; letter-spacing: 0.01em; margin: 0 0 8px; text-transform: uppercase; }
+.lead { max-width: 640px; font-size: 17px; line-height: 1.55; margin: 0 0 28px; }
+.lead.small { font-size: 15px; color: #333; margin-bottom: 22px; }
+
+.setup-pills { display: flex; align-items: center; gap: 10px; margin-bottom: 26px; }
+.pill { font-family: "JetBrains Mono", monospace; font-size: 10px; letter-spacing: 0.1em; padding: 5px 12px; border: 1px solid var(--ink); border-radius: 999px; }
+.pill.solid { background: var(--ink); color: var(--paper); }
+.rule { flex: 1; height: 1px; background: var(--ink); }
+
+.setup-actions { display: flex; gap: 10px; margin-top: 30px; flex-wrap: wrap; }
+.btn { font-family: "JetBrains Mono", monospace; font-size: 12px; letter-spacing: 0.1em; padding: 14px 22px; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); border-radius: 0; cursor: pointer; transition: background 160ms, color 160ms, transform 160ms, box-shadow 160ms; }
+.btn:hover:not(:disabled) { background: var(--ink); color: var(--paper); transform: translate(-2px, -2px); box-shadow: 3px 3px 0 var(--ink); }
+.btn:active:not(:disabled) { transform: none; box-shadow: none; }
+.btn.solid { background: var(--ink); color: var(--paper); }
+.btn.solid:hover:not(:disabled) { background: var(--paper); color: var(--ink); }
+.btn.ghost { border-color: #bbb; color: var(--ink); }
+.btn.small { padding: 8px 12px; font-size: 10px; }
+.btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.link { background: none; border: none; padding: 0; margin-top: 8px; font-family: "JetBrains Mono", monospace; font-size: 11px; letter-spacing: 0.06em; text-decoration: underline; cursor: pointer; color: var(--ink); }
+
+.checks, .licenses, .stages { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.check { display: flex; align-items: center; gap: 16px; padding: 14px 4px; border-bottom: 1px solid #ddd; animation: setup-in 360ms both; }
+.check:nth-child(2) { animation-delay: 40ms; } .check:nth-child(3) { animation-delay: 80ms; } .check:nth-child(4) { animation-delay: 120ms; }
+.check:nth-child(5) { animation-delay: 160ms; } .check:nth-child(6) { animation-delay: 200ms; } .check:nth-child(7) { animation-delay: 240ms; }
+.check.skeleton { color: var(--mute); font-family: "JetBrains Mono", monospace; font-size: 12px; }
+.dot { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border: 1px solid var(--ink); border-radius: 999px; font-size: 13px; font-weight: 600; }
+.check.ok .dot { background: var(--ink); color: var(--paper); }
+.check.missing .dot { border-style: dashed; }
+.check.warn .dot { border-width: 2px; }
+.check.optional { color: var(--mute); }
+.check-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.check-text strong { font-size: 15px; }
+.check-text span { font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--mute); overflow-wrap: anywhere; }
+.check-actions { display: flex; gap: 8px; flex: none; }
+.note { margin: 14px 0 0; padding: 10px 14px; border: 1px solid var(--ink); font-size: 13px; }
+
+.licenses li { padding: 14px 4px; border-bottom: 1px solid #ddd; display: flex; flex-direction: column; gap: 4px; }
+.licenses span { font-size: 14px; color: #333; max-width: 720px; }
+.accept { display: flex; gap: 12px; align-items: flex-start; margin-top: 16px; font-size: 14px; cursor: pointer; }
+.accept input { width: 18px; height: 18px; margin-top: 2px; accent-color: #000; }
+
+.stages li { display: flex; align-items: center; gap: 14px; padding: 11px 4px; border-bottom: 1px solid #ddd; color: var(--mute); font-size: 15px; transition: color 200ms; }
+.stages li i { font-style: normal; font-family: "JetBrains Mono", monospace; font-size: 11px; display: grid; place-items: center; min-width: 28px; height: 22px; border: 1px solid currentColor; border-radius: 999px; }
+.stages li.done { color: var(--ink); }
+.stages li.done i { background: var(--ink); color: var(--paper); }
+.stages li.active { color: var(--ink); font-weight: 600; }
+.stages li.active i { border-color: var(--ink); }
+.stages li.failed { color: var(--ink); }
+.stages li.failed i { border-style: dashed; }
+.spin { width: 14px; height: 14px; margin-left: auto; border: 2px solid #ccc; border-top-color: var(--ink); border-radius: 50%; animation: setup-spin 800ms linear infinite; }
+@keyframes setup-spin { to { transform: rotate(360deg); } }
+
+.bar { height: 6px; margin: 22px 0 6px; background: #e8e8e8; overflow: hidden; }
+.fill { height: 100%; background: var(--ink); transition: width 500ms ease; }
+.fill.moving { background: repeating-linear-gradient(115deg, #000 0 14px, #444 14px 28px); background-size: 40px 100%; animation: setup-stripes 900ms linear infinite; }
+@keyframes setup-stripes { to { background-position: 40px 0; } }
+
+.setup-log { margin: 12px 0 0; padding: 14px; max-height: 280px; overflow: auto; background: #000; color: #e6e6e6; font-family: "JetBrains Mono", monospace; font-size: 11px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.setup-log.mini { max-height: 110px; font-size: 10px; }
+
+.setup-marquee { border-top: 1px solid var(--line); overflow: hidden; background: var(--ink); color: var(--paper); font-family: "JetBrains Mono", monospace; font-size: 11px; letter-spacing: 0.1em; padding: 9px 0; }
+.setup-marquee div { display: flex; width: max-content; animation: setup-marquee 60s linear infinite; }
+.setup-marquee span { white-space: pre; }
+@keyframes setup-marquee { to { transform: translateX(-50%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .setup *, .setup *::before, .setup *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+}
+@media (max-width: 700px) {
+  .setup-top { padding: 14px 18px; } .setup-main { padding: 28px 18px; } .setup-steps li { font-size: 0; gap: 0; } .setup-steps li i { font-size: 10px; }
+  .setup h2 { font-size: 40px; } .check { flex-wrap: wrap; }
+}

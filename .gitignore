@@ -1,0 +1,42 @@
+# Node / Electron
+desktop/node_modules/
+desktop/dist/
+desktop/dist-electron/
+desktop/release/
+
+# Python
+backend/.venv/
+backend/__pycache__/
+backend/**/__pycache__/
+backend/outputs/
+
+# Third-party source (cloned per backend/requirements-gpu.txt) and model
+# weights/caches (downloaded on demand from Hugging Face)
+backend/vendor/
+backend/weights/
+backend/.hf_cache/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local tooling state / runtime logs
+.claude/
+backend/backend.log
+
+# Hunyuan3D-2.1 experiment env and logs
+backend/.venv-hy21/
+backend/*.log
+
+# Blender add-on dev output
+blender_addon/dev/out/
+blender_addon/**/__pycache__/
+blender_addon/dist/
+backend/*.err
+exports/
+backend-hy21.log
+
+# Installer state
+installer/install-state.json
+desktop/electron-test.log
+launch-assets/

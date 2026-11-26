@@ -1,0 +1,12 @@
+Creativelabs 3D
+Copyright (c) 2024-2026 CreativeLabsGTO (MIT, see LICENSE). The Blender add-on in blender_addon/ is GPL-3.0-or-later.
+
+Third-party works used by this software (not included in this repository unless stated):
+
+Tencent Hunyuan 3D 2.1 is licensed under the Tencent Hunyuan 3D 2.1 Community License Agreement, Copyright (c) 2025 Tencent. All Rights Reserved. The trademark rights of "Tencent Hunyuan" are owned by Tencent or its affiliate.
+  - backend/patches/hunyuan3d21-8gb-windows.patch modifies files of Tencent Hunyuan 3D 2.1 (low-VRAM mode, Windows build fixes, progress hooks, reference-photo texturing). The patch is applied to a clone of https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1 at the pinned revision; the modified files carry this notice.
+  - Use of the Works and their Output is limited to the Territory (worldwide except the EU, UK and South Korea) and subject to the Acceptable Use Policy.
+
+SDXL Turbo, Stability AI: downloaded at install time, under its own license.
+DINOv2, Meta: Apache-2.0. Real-ESRGAN: BSD-3-Clause. U2-Net / rembg: Apache-2.0 / MIT.
+three.js, React, Electron, FastAPI, PyTorch and the other dependencies: their respective licenses.
