@@ -1,5 +1,5 @@
 @echo off
-rem Starts Creativelabs 3D (CreativeLabsGTO). First run opens the setup wizard if anything is missing.
+rem Starts CreativelabsStudio (CreativeLabsGTO). First run opens the setup wizard if anything is missing.
 cd /d "%~dp0desktop"
 if not exist node_modules (
   echo Installing app files, one moment...
@@ -11,5 +11,5 @@ start "" /b cmd /c "npx electron dist-electron\main.js"
 exit /b 0
 :fail
 echo.
-echo Something went wrong. Is Node.js installed? Run "Install Creativelabs 3D.bat" first.
+echo Something went wrong. Is Node.js installed? Run "Install CreativelabsStudio.bat" first.
 pause

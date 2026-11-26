@@ -38,7 +38,7 @@ function rowsFor(c: SetupCheck): Row[] {
     {
       key: "gpu",
       label: "NVIDIA graphics card",
-      detail: c.gpu ? `${c.gpu.name} · ${vramGb.toFixed(0)} GB · driver ${c.gpu.driver}` : "No NVIDIA GPU found. Creativelabs 3D needs one (8 GB or more).",
+      detail: c.gpu ? `${c.gpu.name} · ${vramGb.toFixed(0)} GB · driver ${c.gpu.driver}` : "No NVIDIA GPU found. CreativelabsStudio needs one (8 GB or more).",
       status: !c.gpu ? "missing" : c.gpu.vram_mb >= c.min_vram_mb ? "ok" : "warn",
       link: "https://www.nvidia.com/Download/index.aspx",
       linkLabel: "Update driver",
@@ -218,7 +218,7 @@ export function Setup({ api, onDone }: Props) {
               <span className="rule" />
             </div>
             <p className="lead">
-              Creativelabs 3D turns product photos and prompts into textured, game-ready 3D assets on your own graphics card. Nothing is uploaded;
+              CreativelabsStudio turns product photos and prompts into textured, game-ready 3D assets on your own graphics card. Nothing is uploaded;
               there are no credits to buy. This wizard prepares your computer in a few minutes of clicking, plus some waiting while models download.
             </p>
             <div className="setup-actions">
@@ -375,12 +375,12 @@ export function Setup({ api, onDone }: Props) {
               <span>SET.</span>
             </h1>
             <p className="lead">
-              Creativelabs 3D is installed. A shortcut is on your desktop. For the fastest, most reliable texturing: plug the laptop in, keep the vents
+              CreativelabsStudio is installed. A shortcut is on your desktop. For the fastest, most reliable texturing: plug the laptop in, keep the vents
               clear, and give the GPU a minute to cool between big jobs.
             </p>
             <div className="setup-actions">
               <button className="btn solid" onClick={launch}>
-                OPEN CREATIVELABS 3D →
+                OPEN CREATIVELABS STUDIO →
               </button>
             </div>
           </section>

@@ -617,7 +617,7 @@ export default function App() {
     if (!meshJob?.optimized) return;
     const a = document.createElement("a");
     a.href = await packageUrl(meshJob.id);
-    a.download = "creativelabs3d-asset.zip";
+    a.download = "creativelabsstudio-asset.zip";
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -666,7 +666,7 @@ export default function App() {
   const activeMeta = activeJob ? jobMeta.current[activeJob.id] : undefined;
   useEffect(() => {
     // Progress in the window/tab title so it is visible while you work elsewhere.
-    const base = "Creativelabs 3D";
+    const base = "CreativelabsStudio";
     document.title = activeJob && activeMeta ? `${Math.round(activeJob.progress * 100)}% · ${OP_TITLE[activeMeta.op]} · ${base}` : base;
     return () => {
       document.title = base;
@@ -679,7 +679,7 @@ export default function App() {
       <header className="topbar">
         <div className="brand" title="CreativelabsGTO">
           <img src={logoUrl} alt="" />
-          <span>CREATIVELABS 3D</span>
+          <span>CREATIVELABS STUDIO</span>
         </div>
         <div className="prompt-col">
           <input

@@ -1,4 +1,4 @@
-"""Download the model weights Creativelabs 3D needs (run with the backend venv).
+"""Download the model weights CreativelabsStudio needs (run with the backend venv).
 
   python installer/download_models.py <backend_dir>
 

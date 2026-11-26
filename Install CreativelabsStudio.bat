@@ -1,6 +1,6 @@
 @echo off
-rem Creativelabs 3D installer: prepares the app shell, then opens the setup wizard.
-title Creativelabs 3D - Setup
+rem CreativelabsStudio installer: prepares the app shell, then opens the setup wizard.
+title CreativelabsStudio - Setup
 cd /d "%~dp0"
 where node >nul 2>nul
 if errorlevel 1 (

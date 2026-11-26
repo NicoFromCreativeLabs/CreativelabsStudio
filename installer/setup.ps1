@@ -1,5 +1,5 @@
 <#
-  Creativelabs 3D - installer steps (called by the setup wizard, or by hand).
+  CreativelabsStudio - installer steps (called by the setup wizard, or by hand).
 
   powershell -ExecutionPolicy Bypass -File installer\setup.ps1 -Step check
   powershell -ExecutionPolicy Bypass -File installer\setup.ps1 -Step all
@@ -177,7 +177,7 @@ function Step-Extensions {
   if (-not $vc) { throw "Visual Studio Build Tools (C++ workload) were not found." }
   $cuda = Find-Cuda118
   if (-not $cuda) { throw "CUDA Toolkit 11.8 was not found. Install it from https://developer.nvidia.com/cuda-11-8-0-download-archive (custom install: only 'CUDA > Development' is needed)." }
-  $bat = Join-Path $env:TEMP "creativelabs3d-build-ext.bat"
+  $bat = Join-Path $env:TEMP "creativelabsstudio-build-ext.bat"
   @"
 @echo off
 call "$vc" x64
@@ -214,11 +214,11 @@ function Step-Finish {
   # Desktop shortcut that starts the app
   try {
     $ws = New-Object -ComObject WScript.Shell
-    $lnk = $ws.CreateShortcut((Join-Path ([Environment]::GetFolderPath("Desktop")) "Creativelabs 3D.lnk"))
-    $lnk.TargetPath = Join-Path $Root "Creativelabs 3D.bat"
+    $lnk = $ws.CreateShortcut((Join-Path ([Environment]::GetFolderPath("Desktop")) "CreativelabsStudio.lnk"))
+    $lnk.TargetPath = Join-Path $Root "CreativelabsStudio.bat"
     $lnk.WorkingDirectory = $Root
     $lnk.WindowStyle = 7
-    $lnk.Description = "Creativelabs 3D - image to 3D, CreativeLabsGTO"
+    $lnk.Description = "CreativelabsStudio - image to 3D, CreativeLabsGTO"
     $lnk.Save()
     Say "Desktop shortcut created."
   } catch { Say "Could not create the desktop shortcut: $_" }

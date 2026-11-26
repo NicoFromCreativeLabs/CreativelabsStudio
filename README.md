@@ -1,6 +1,6 @@
 <p align="center"><img src="desktop/src/assets/logo.svg" alt="CreativelabsGTO" height="96"></p>
 
-# CREATIVELABS 3D
+# CREATIVELABS STUDIO
 
 **Image to 3D, locally.** A desktop app by [CreativeLabsGTO](https://creativelabsgto.com) that turns product photos and prompts into textured, game-ready 3D assets on your own NVIDIA GPU. Nothing is uploaded and there are no credits.
 
@@ -27,13 +27,13 @@ A Blender add-on with the same optimization pipeline (**AI Asset Finisher**) liv
 You need an NVIDIA GPU with **8 GB or more**, about **45 GB of free disk** and an internet connection.
 
 1. Download or clone this repository.
-2. Double-click **`Install Creativelabs 3D.bat`**. It installs Node.js if needed and opens the **setup wizard**.
+2. Double-click **`Install CreativelabsStudio.bat`**. It installs Node.js if needed and opens the **setup wizard**.
 3. The wizard checks your PC, installs what is missing (Python 3.10, Git, Visual Studio C++ Build Tools, Blender) with Windows' package manager, lets you read the model licenses, then installs everything and downloads the models (about 20 GB).
-4. Start the app from the desktop shortcut or **`Creativelabs 3D.bat`**.
+4. Start the app from the desktop shortcut or **`CreativelabsStudio.bat`**.
 
 The wizard cannot install **CUDA Toolkit 11.8** for you (NVIDIA does not offer it through winget); it links to the download. Only the *Development* components are needed, and only once, to compile the CUDA rasterizer.
 
-To repair or update an install, run `Install Creativelabs 3D.bat` again. Every step is safe to repeat.
+To repair or update an install, run `Install CreativelabsStudio.bat` again. Every step is safe to repeat.
 
 Manual install, for the curious: `installer/setup.ps1 -Step all` runs the same steps without the wizard. See `installer/` and `backend/patches/README.md`.
 
@@ -58,7 +58,7 @@ The code in this repository is MIT licensed (see `LICENSE`); the Blender add-on 
 ```bash
 cd desktop && npm install
 npm run dev            # Vite + Electron; Electron starts the backend (backend/.venv-hy21)
-npm run build          # production build, used by "Creativelabs 3D.bat"
+npm run build          # production build, used by "CreativelabsStudio.bat"
 ```
 
 - `?setup=demo` on the dev URL previews the setup wizard with a simulated installer.

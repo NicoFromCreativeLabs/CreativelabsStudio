@@ -226,7 +226,7 @@ def get_package(job_id: str) -> Response:
     return Response(
         buf.getvalue(),
         media_type="application/zip",
-        headers={"Content-Disposition": 'attachment; filename="creativelabs3d-asset.zip"'},
+        headers={"Content-Disposition": 'attachment; filename="creativelabsstudio-asset.zip"'},
     )
 
 

@@ -127,7 +127,7 @@ function createWindow(): void {
     width: 1280,
     height: 820,
     backgroundColor: "#111318",
-    title: "Creativelabs 3D",
+    title: "CreativelabsStudio",
     icon: path.join(__dirname, "..", "public", "icon.png"),
     autoHideMenuBar: true,
     webPreferences: {
