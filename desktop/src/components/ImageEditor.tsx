@@ -1,3 +1,4 @@
+import { cssVar, useTheme } from "../theme";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 // Photoshop-style editor for the concept image that goes into 3D generation:
@@ -20,7 +21,7 @@ const newCurves = (): Curves => ({
   g: IDENTITY.map((p) => [...p] as Point),
   b: IDENTITY.map((p) => [...p] as Point),
 });
-const CHANNEL_COLOR: Record<Channel, string> = { rgb: "#e6e8ec", r: "#ff6b6b", g: "#6bd68a", b: "#6b9bff" };
+const CHANNEL_COLOR: Record<Channel, string> = { rgb: "#888888", r: "#e03e3e", g: "#1f9d55", b: "#2f6bff" };
 const MAX_UNDO = 25;
 
 /** Monotone cubic (Fritsch–Carlson) through the points -> 256-entry lookup table. */
@@ -110,21 +111,26 @@ function CurveEditor({
   const ref = useRef<HTMLCanvasElement>(null);
   const drag = useRef<number | null>(null);
   const SIZE = 256;
+  const { theme } = useTheme();
 
   useEffect(() => {
     const ctx = ref.current!.getContext("2d")!;
+    const ink = cssVar("--ink", "#ffffff");
+    const colorOf = (c: Channel) => (c === "rgb" ? ink : CHANNEL_COLOR[c]);
     ctx.clearRect(0, 0, SIZE, SIZE);
-    ctx.fillStyle = "#0d0f13";
+    ctx.fillStyle = cssVar("--panel", "#0e0e0e");
     ctx.fillRect(0, 0, SIZE, SIZE);
     if (histogram) {
       const max = Math.max(...histogram, 1);
-      ctx.fillStyle = "rgba(143,165,255,0.18)";
+      ctx.globalAlpha = 0.18;
+      ctx.fillStyle = ink;
       for (let i = 0; i < 256; i++) {
         const h = (histogram[i] / max) * SIZE;
         ctx.fillRect(i, SIZE - h, 1, h);
       }
+      ctx.globalAlpha = 1;
     }
-    ctx.strokeStyle = "#22252c";
+    ctx.strokeStyle = cssVar("--soft", "#2a2a2a");
     ctx.lineWidth = 1;
     for (let i = 1; i < 4; i++) {
       ctx.beginPath();
@@ -134,7 +140,7 @@ function CurveEditor({
       ctx.lineTo(SIZE, (i * SIZE) / 4);
       ctx.stroke();
     }
-    ctx.strokeStyle = "#2f333c";
+    ctx.strokeStyle = cssVar("--mute", "#777777");
     ctx.beginPath();
     ctx.moveTo(0, SIZE);
     ctx.lineTo(SIZE, 0);
@@ -143,24 +149,24 @@ function CurveEditor({
       if (c === channel) return;
       if (JSON.stringify(curves[c]) === JSON.stringify(IDENTITY)) return;
       const lut = buildLut(curves[c]);
-      ctx.strokeStyle = CHANNEL_COLOR[c] + "55";
+      ctx.strokeStyle = colorOf(c) + "66";
       ctx.beginPath();
       for (let x = 0; x < 256; x++) ctx[x ? "lineTo" : "moveTo"](x, SIZE - 1 - lut[x]);
       ctx.stroke();
     });
     const lut = buildLut(curves[channel]);
-    ctx.strokeStyle = CHANNEL_COLOR[channel];
+    ctx.strokeStyle = colorOf(channel);
     ctx.lineWidth = 2;
     ctx.beginPath();
     for (let x = 0; x < 256; x++) ctx[x ? "lineTo" : "moveTo"](x, SIZE - 1 - lut[x]);
     ctx.stroke();
-    ctx.fillStyle = "#fff";
+    ctx.fillStyle = ink;
     curves[channel].forEach(([x, y]) => {
       ctx.beginPath();
       ctx.arc(x, SIZE - 1 - y, 4, 0, Math.PI * 2);
       ctx.fill();
     });
-  }, [curves, channel, histogram]);
+  }, [curves, channel, histogram, theme]);
 
   const toPoint = (e: { clientX: number; clientY: number }): Point => {
     const r = ref.current!.getBoundingClientRect();
@@ -734,7 +740,7 @@ export function ImageEditor({ imageUrl, sourceUrl, onCancel, onApply }: ImageEdi
                   <button
                     key={c}
                     className={channel === c ? "active" : ""}
-                    style={{ color: channel === c ? undefined : CHANNEL_COLOR[c] }}
+                    style={{ color: channel === c || c === "rgb" ? undefined : CHANNEL_COLOR[c] }}
                     onClick={() => setChannel(c)}
                   >
                     {c.toUpperCase()}

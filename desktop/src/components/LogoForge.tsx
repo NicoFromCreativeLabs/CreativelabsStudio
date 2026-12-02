@@ -1,10 +1,11 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { useTheme } from "../theme";
 
 // The CreativelabsGTO "CL" mark as a small toy to play with while a shape is being generated.
-// Drag to spin it (it keeps its momentum), click to pull the two halves apart, hover to wake it up.
-// The gap between the halves closes as the job progresses, so the logo is whole when the shape is.
+// It turns slowly on its own. Drag to spin it (it keeps its momentum), click to pull the two halves apart; a few
+// seconds after you let go it eases back into the idle turn. The halves rest at the logo's true spacing.
 
 const C_PTS: [number, number][] = [[279, 2], [292, 16], [292, 95], [70, 312], [292, 530], [292, 605], [279, 620], [0, 345], [0, 275]];
 const L_PTS: [number, number][] = [[318, 2], [375, 60], [375, 457], [472, 362], [522, 412], [320, 618], [303, 600], [303, 18]];
@@ -16,9 +17,17 @@ function shapeFrom(pts: [number, number][]): THREE.Shape {
   return new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2((x - CX) * SCALE, -(y - CY) * SCALE)));
 }
 
+const IDLE_SPEED = 0.6; // rad/s: one full turn about every 10 seconds
+const IDLE_DELAY = 2.5; // seconds of no interaction before the idle turn resumes
+
 const reduced = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches && document.documentElement.dataset.motion !== "full";
 
 function Mark({ progress }: { progress: number }) {
+  const { theme } = useTheme();
+  const dark = theme === "dark";
+  const body = dark ? "#f4f4f4" : "#111111";
+  const edge = dark ? "#ffffff" : "#000000";
+  const glowColor = dark ? "#ffffff" : "#666666";
   const root = useRef<THREE.Group>(null);
   const left = useRef<THREE.Group>(null);
   const right = useRef<THREE.Group>(null);
@@ -32,6 +41,8 @@ function Mark({ progress }: { progress: number }) {
     lastX: 0,
     lastY: 0,
     burst: 0, // 0..1, click "explosion", decays
+    spin: 0, // current idle turn speed (rad/s), eased in and out
+    idleFor: IDLE_DELAY, // seconds since the user last touched it; starts "idle" so it turns from the first frame
     hover: 0,
     px: 0,
     py: 0,
@@ -58,6 +69,8 @@ function Mark({ progress }: { progress: number }) {
       s.lastY = e.clientY;
       s.vYaw = 0;
       s.vPitch = 0;
+      s.spin = 0;
+      s.idleFor = 0;
       el.setPointerCapture(e.pointerId);
       el.style.cursor = "grabbing";
       (el as HTMLElement & { _moved?: number })._moved = 0;
@@ -79,6 +92,7 @@ function Mark({ progress }: { progress: number }) {
     };
     const up = (e: PointerEvent) => {
       s.dragging = false;
+      s.idleFor = 0;
       el.style.cursor = "grab";
       if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
       // a click (barely moved) pulls the halves apart
@@ -113,20 +127,21 @@ function Mark({ progress }: { progress: number }) {
     const s = state.current;
     s.t += dt;
     if (!s.dragging) {
-      // momentum, then a slow spring back to a gentle sway so the mark is always readable
+      // the user's flick keeps its momentum; once it has settled and they have left it alone, ease into the idle turn
       s.yaw += s.vYaw;
       s.pitch = THREE.MathUtils.clamp(s.pitch + s.vPitch, -0.7, 0.7);
       s.vYaw *= 0.94;
       s.vPitch *= 0.94;
-      const sway = calm ? 0 : Math.sin(s.t * 0.7) * 0.5;
-      const turns = Math.round((s.yaw - sway) / (Math.PI * 2));
-      const target = sway + turns * Math.PI * 2;
-      if (Math.abs(s.vYaw) < 0.004) s.yaw += (target - s.yaw) * Math.min(1, dt * 1.4);
-      if (Math.abs(s.vPitch) < 0.004) s.pitch += ((calm ? 0 : Math.sin(s.t * 0.5) * 0.08) - s.pitch) * Math.min(1, dt * 2);
+      s.idleFor += dt;
+      const settled = Math.abs(s.vYaw) < 0.004 && Math.abs(s.vPitch) < 0.004;
+      const idle = !calm && settled && s.idleFor >= IDLE_DELAY;
+      s.spin += ((idle ? IDLE_SPEED : 0) - s.spin) * Math.min(1, dt * 1.5);
+      s.yaw += s.spin * dt;
+      if (settled) s.pitch += ((calm ? 0 : Math.sin(s.t * 0.5) * 0.08) - s.pitch) * Math.min(1, dt * 2);
     }
     s.burst = Math.max(0, s.burst - dt * 0.9);
     const burstEase = Math.sin(Math.min(1, s.burst) * Math.PI) ; // out and back
-    const open = (1 - THREE.MathUtils.clamp(progress, 0, 1)) * 0.55 + 0.04 + (1 - s.burst) * 0 + burstEase * 1.1;
+    const open = burstEase * 1.1; // 0 at rest: the halves sit at the logo's own spacing
     if (root.current) {
       root.current.rotation.y = s.yaw + s.px * 0.25 * s.hover;
       root.current.rotation.x = s.pitch + s.py * 0.15 * s.hover;
@@ -149,45 +164,62 @@ function Mark({ progress }: { progress: number }) {
     <group ref={root}>
       <group ref={left}>
         <mesh geometry={geos.c.g}>
-          <meshStandardMaterial ref={matL} color="#f4f5f7" metalness={0.55} roughness={0.28} emissive="#8fa5ff" emissiveIntensity={0.12} />
+          <meshStandardMaterial ref={matL} color={body} metalness={0.55} roughness={0.28} emissive={glowColor} emissiveIntensity={0.12} />
         </mesh>
         <lineSegments geometry={geos.c.edges}>
-          <lineBasicMaterial color="#ffffff" transparent opacity={0.55} />
+          <lineBasicMaterial color={edge} transparent opacity={dark ? 0.55 : 0.8} />
         </lineSegments>
       </group>
       <group ref={right}>
         <mesh geometry={geos.l.g}>
-          <meshStandardMaterial ref={matR} color="#f4f5f7" metalness={0.55} roughness={0.28} emissive="#8fa5ff" emissiveIntensity={0.12} />
+          <meshStandardMaterial ref={matR} color={body} metalness={0.55} roughness={0.28} emissive={glowColor} emissiveIntensity={0.12} />
         </mesh>
         <lineSegments geometry={geos.l.edges}>
-          <lineBasicMaterial color="#ffffff" transparent opacity={0.55} />
+          <lineBasicMaterial color={edge} transparent opacity={dark ? 0.55 : 0.8} />
         </lineSegments>
       </group>
     </group>
   );
 }
 
-/** Thin orbit rings and a few drifting points: the same quiet "something is forming" cue the old orb had. */
+/** Three tilted orbits with bodies that really travel around them; the whole system slowly precesses so the rings breathe. */
+const ORBITS = [
+  { r: 1.62, tilt: [1.15, 0, 0] as [number, number, number], speed: 0.9, opacity: 0.28, dots: [0, Math.PI] },
+  { r: 1.95, tilt: [1.15, 0, 0.6] as [number, number, number], speed: -0.55, opacity: 0.16, dots: [1.2] },
+  { r: 2.3, tilt: [0.55, 0, -0.5] as [number, number, number], speed: 0.35, opacity: 0.1, dots: [0.4, 3.9] },
+];
+
 function Orbit() {
-  const g = useRef<THREE.Group>(null);
+  const ring = useTheme().theme === "dark" ? "#ffffff" : "#000000";
+  const system = useRef<THREE.Group>(null);
+  const spinners = useRef<(THREE.Group | null)[]>([]);
   const calm = reduced();
   useFrame((_, dt) => {
-    if (g.current && !calm) g.current.rotation.z += dt * 0.12;
+    if (calm) return;
+    if (system.current) system.current.rotation.y += dt * 0.18;
+    ORBITS.forEach((o, i) => {
+      const g = spinners.current[i];
+      if (g) g.rotation.z += dt * o.speed;
+    });
   });
   return (
-    <group ref={g} rotation={[1.15, 0, 0]}>
-      <mesh>
-        <ringGeometry args={[1.62, 1.635, 96]} />
-        <meshBasicMaterial color="#ffffff" transparent opacity={0.28} side={THREE.DoubleSide} />
-      </mesh>
-      <mesh rotation={[0, 0, 0.6]}>
-        <ringGeometry args={[1.95, 1.96, 96]} />
-        <meshBasicMaterial color="#ffffff" transparent opacity={0.12} side={THREE.DoubleSide} />
-      </mesh>
-      <mesh position={[1.62, 0, 0]}>
-        <sphereGeometry args={[0.035, 12, 12]} />
-        <meshBasicMaterial color="#ffffff" />
-      </mesh>
+    <group ref={system}>
+      {ORBITS.map((o, i) => (
+        <group key={i} rotation={o.tilt}>
+          <mesh>
+            <ringGeometry args={[o.r, o.r + 0.014, 128]} />
+            <meshBasicMaterial color={ring} transparent opacity={o.opacity} side={THREE.DoubleSide} />
+          </mesh>
+          <group ref={(n) => (spinners.current[i] = n)}>
+            {o.dots.map((a, k) => (
+              <mesh key={k} position={[Math.cos(a) * o.r, Math.sin(a) * o.r, 0]}>
+                <sphereGeometry args={[k === 0 ? 0.045 : 0.03, 12, 12]} />
+                <meshBasicMaterial color={ring} />
+              </mesh>
+            ))}
+          </group>
+        </group>
+      ))}
     </group>
   );
 }
@@ -201,7 +233,7 @@ export function LogoForge({ progress, label }: { progress: number; label: string
         <Canvas camera={{ position: [0, 0, 4.6], fov: 38 }} dpr={[1, 2]} gl={{ antialias: true, alpha: true }}>
           <ambientLight intensity={0.55} />
           <directionalLight position={[3, 4, 5]} intensity={2.1} />
-          <directionalLight position={[-4, -1, -2]} intensity={0.8} color="#8fa5ff" />
+          <directionalLight position={[-4, -1, -2]} intensity={0.8} color="#ffffff" />
           <pointLight position={[0, 0, 3]} intensity={6} distance={9} color="#ffffff" />
           <Orbit />
           <Mark progress={progress} />

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import logoUrl from "../assets/logo.svg";
+import { ThemeToggle } from "./ThemeToggle";
 import "./setup.css";
 
 type Api = NonNullable<Window["labs"]>["setup"];
@@ -195,6 +196,7 @@ export function Setup({ api, onDone }: Props) {
           <img src={logoUrl} alt="" />
           <span>CREATIVELABSGTO</span>
         </div>
+        <ThemeToggle />
         <ol className="setup-steps" aria-label="Setup progress">
           {STEPS.map((s, i) => (
             <li key={s} className={i === step ? "now" : i < step ? "done" : ""}>

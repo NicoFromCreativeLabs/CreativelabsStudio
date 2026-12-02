@@ -25,6 +25,7 @@ import {
 import logoUrl from "./assets/logo.svg";
 import { ImageEditor } from "./components/ImageEditor";
 import { BusyOverlay, JobProgress, OP_TITLE, type JobOp } from "./components/JobProgress";
+import { ThemeToggle } from "./components/ThemeToggle";
 import { Viewer, type GizmoMode, type ViewerHandle } from "./components/Viewer";
 
 interface StageJob {
@@ -715,6 +716,7 @@ export default function App() {
         <button className="upload-btn" onClick={() => fileInputRef.current?.click()} disabled={imageBusy}>
           Upload Image…
         </button>
+        <ThemeToggle />
       </header>
 
       {!imageSrc && imageBusy && (

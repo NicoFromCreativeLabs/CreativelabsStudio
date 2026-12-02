@@ -1,3 +1,4 @@
+import { useTheme } from "../theme";
 import { Environment, OrbitControls, TransformControls, useGLTF } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
 import { forwardRef, Suspense, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
@@ -96,6 +97,10 @@ export const Viewer = forwardRef<ViewerHandle, ViewerProps>(function Viewer(
   const modeRef = useRef<ShadingMode>("material");
   modeRef.current = mode;
   const mats = useMemo(makeShadingMaterials, []);
+  const { theme } = useTheme();
+  useEffect(() => {
+    (mats.wire as THREE.MeshBasicMaterial).color.set(theme === "dark" ? "#d0d0d0" : "#1a1a1a");
+  }, [mats, theme]);
   const viewerRef = useRef<HTMLDivElement>(null);
 
   // TransformControls' "dragging-changed" event isn't part of drei's typed
@@ -185,7 +190,7 @@ export const Viewer = forwardRef<ViewerHandle, ViewerProps>(function Viewer(
             instead of ground level. Disabled while dragging the transform
             gizmo so the two controls don't fight over pointer events. */}
         <OrbitControls makeDefault enableDamping enabled={!dragging} target={[0, 0.7, 0]} />
-        <gridHelper args={[10, 10, "#2a2d36", "#1c1e24"]} />
+        <gridHelper key={theme} args={[10, 10, theme === "dark" ? "#3a3a3a" : "#9a9a9a", theme === "dark" ? "#1c1c1c" : "#dcdcdc"]} />
       </Canvas>
       {meshUrl && (
         <div className="shading-header" title="Viewport shading (press Z for the pie menu)">
