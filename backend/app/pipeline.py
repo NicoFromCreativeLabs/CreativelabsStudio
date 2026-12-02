@@ -989,8 +989,9 @@ class Hunyuan21Pipeline(MeshPipeline):
         from textureGenPipeline import Hunyuan3DPaintConfig, Hunyuan3DPaintPipeline
 
         conf = Hunyuan3DPaintConfig(max_num_view=6, resolution=512)
-        conf.render_size = 768
-        conf.texture_size = 2048
+        # Overridable for quality experiments: HY_RENDER_SIZE (per-view render, default 768), HY_TEXTURE_SIZE (baked map, default 2048).
+        conf.render_size = int(os.environ.get("HY_RENDER_SIZE", "768"))
+        conf.texture_size = int(os.environ.get("HY_TEXTURE_SIZE", "2048"))
         conf.realesrgan_ckpt_path = str(paint_dir / "ckpt" / "RealESRGAN_x4plus.pth")
         conf.multiview_cfg_path = str(paint_dir / "cfgs" / "hunyuan-paint-pbr.yaml")
         conf.dino_ckpt_path = "facebook/dinov2-giant"

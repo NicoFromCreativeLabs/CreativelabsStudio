@@ -75,6 +75,9 @@
 .check-actions { display: flex; gap: 8px; flex: none; }
 .note { margin: 14px 0 0; padding: 10px 14px; border: 1px solid var(--ink); font-size: 13px; }
 
+.territory-warning { border: 2px solid #111; background: #fff3cd; padding: 14px 16px; margin: 0 0 16px; display: flex; flex-direction: column; gap: 6px; max-width: 760px; }
+.territory-warning strong { font-size: 15px; text-transform: uppercase; letter-spacing: 0.04em; }
+.territory-warning span { font-size: 14px; color: #222; }
 .licenses li { padding: 14px 4px; border-bottom: 1px solid #ddd; display: flex; flex-direction: column; gap: 4px; }
 .licenses span { font-size: 14px; color: #333; max-width: 720px; }
 .accept { display: flex; gap: 12px; align-items: flex-start; margin-top: 16px; font-size: 14px; cursor: pointer; }

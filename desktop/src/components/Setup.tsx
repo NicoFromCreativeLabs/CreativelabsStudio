@@ -102,6 +102,7 @@ export function Setup({ api, onDone }: Props) {
   const [checking, setChecking] = useState(false);
   const [busyTool, setBusyTool] = useState<string | null>(null);
   const [accepted, setAccepted] = useState(false);
+  const [outsideTerritory, setOutsideTerritory] = useState(false);
   const [withModels, setWithModels] = useState(true);
   const [running, setRunning] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
@@ -285,6 +286,13 @@ export function Setup({ api, onDone }: Props) {
             <p className="lead small">
               The app itself is ours. The AI models are downloaded from their authors and keep their own licenses. Please read them before you continue.
             </p>
+            <div className="territory-warning" role="alert">
+              <strong>Not available in the EU, the UK and South Korea.</strong>
+              <span>
+                The shape and texture model (Hunyuan3D-2.1) is only licensed for use outside those territories, and that covers the 3D assets it generates. If you are
+                in one of them, you are not licensed to use it. Companies with more than 1 million monthly active users need a separate license from Tencent.
+              </span>
+            </div>
             <ul className="licenses">
               <li>
                 <strong>Hunyuan3D-2.1 (Tencent)</strong>
@@ -303,6 +311,10 @@ export function Setup({ api, onDone }: Props) {
               </li>
             </ul>
             <label className="accept">
+              <input type="checkbox" checked={outsideTerritory} onChange={(e) => setOutsideTerritory(e.target.checked)} />
+              <span>I am located outside the European Union, the United Kingdom and South Korea, and I will use the models and their output only there.</span>
+            </label>
+            <label className="accept">
               <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
               <span>I have read these licenses and I am allowed to use the models for my purpose.</span>
             </label>
@@ -314,7 +326,7 @@ export function Setup({ api, onDone }: Props) {
               <button className="btn ghost" onClick={() => setStep(1)}>
                 ← BACK
               </button>
-              <button className="btn solid" disabled={!accepted} onClick={() => setStep(3)}>
+              <button className="btn solid" disabled={!accepted || !outsideTerritory} onClick={() => setStep(3)}>
                 CONTINUE →
               </button>
             </div>
