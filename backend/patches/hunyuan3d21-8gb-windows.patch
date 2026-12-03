@@ -1,8 +1,13 @@
 diff --git a/hy3dpaint/custom_rasterizer/lib/custom_rasterizer_kernel/grid_neighbor.cpp b/hy3dpaint/custom_rasterizer/lib/custom_rasterizer_kernel/grid_neighbor.cpp
-index f02bcba..a23c8f9 100644
+index f02bcba..40d9a22 100644
 --- a/hy3dpaint/custom_rasterizer/lib/custom_rasterizer_kernel/grid_neighbor.cpp
 +++ b/hy3dpaint/custom_rasterizer/lib/custom_rasterizer_kernel/grid_neighbor.cpp
-@@ -394,8 +394,8 @@ std::vector<std::vector<torch::Tensor>> build_hierarchy(std::vector<torch::Tenso
+@@ -1,3 +1,4 @@
++// Modified by CreativeLabsGTO for the CreativelabsStudio app (low-VRAM mode, Windows build fixes, progress hooks, reference-photo texturing). Based on Tencent Hunyuan 3D 2.1; see NOTICE.
+ #include "rasterizer.h"
+ #include <fstream>
+ 
+@@ -394,8 +395,8 @@ std::vector<std::vector<torch::Tensor>> build_hierarchy(std::vector<torch::Tenso
      std::vector<torch::Tensor> grid_evencorners(grids.size());
      std::vector<torch::Tensor> grid_oddcorners(grids.size());
  
@@ -13,7 +18,7 @@ index f02bcba..a23c8f9 100644
      float* positions_out_ptr = texture_positions[0].data_ptr<float>();
      memcpy(positions_out_ptr, seq2pos.data(), sizeof(float) * seq2pos.size());
      positions_out_ptr = texture_positions[1].data_ptr<float>();
-@@ -404,25 +404,25 @@ std::vector<std::vector<torch::Tensor>> build_hierarchy(std::vector<torch::Tenso
+@@ -404,25 +405,25 @@ std::vector<std::vector<torch::Tensor>> build_hierarchy(std::vector<torch::Tenso
      }
  
      for (int i = 0; i < grids.size(); ++i) {
@@ -47,7 +52,7 @@ index f02bcba..a23c8f9 100644
              for (int j = 0; j < grids[i].downsample_seq.size(); ++j) {
                  dptr[j] = grids[i].downsample_seq[j];
              }
-@@ -534,9 +534,9 @@ std::vector<std::vector<torch::Tensor>> build_hierarchy_with_feat(
+@@ -534,9 +535,9 @@ std::vector<std::vector<torch::Tensor>> build_hierarchy_with_feat(
      std::vector<torch::Tensor> grid_evencorners(grids.size());
      std::vector<torch::Tensor> grid_oddcorners(grids.size());
  
@@ -60,7 +65,7 @@ index f02bcba..a23c8f9 100644
      float* positions_out_ptr = texture_positions[0].data_ptr<float>();
      memcpy(positions_out_ptr, seq2pos.data(), sizeof(float) * seq2pos.size());
      positions_out_ptr = texture_positions[1].data_ptr<float>();
-@@ -547,24 +547,24 @@ std::vector<std::vector<torch::Tensor>> build_hierarchy_with_feat(
+@@ -547,24 +548,24 @@ std::vector<std::vector<torch::Tensor>> build_hierarchy_with_feat(
      memcpy(feats_out_ptr, seq2feat.data(), sizeof(float) * seq2feat.size());
  
      for (int i = 0; i < grids.size(); ++i) {
@@ -94,10 +99,15 @@ index f02bcba..a23c8f9 100644
                  dptr[j] = grids[i].downsample_seq[j];
              }
 diff --git a/hy3dpaint/custom_rasterizer/lib/custom_rasterizer_kernel/rasterizer.cpp b/hy3dpaint/custom_rasterizer/lib/custom_rasterizer_kernel/rasterizer.cpp
-index b3ff69f..4af6eeb 100644
+index b3ff69f..3bcde93 100644
 --- a/hy3dpaint/custom_rasterizer/lib/custom_rasterizer_kernel/rasterizer.cpp
 +++ b/hy3dpaint/custom_rasterizer/lib/custom_rasterizer_kernel/rasterizer.cpp
-@@ -100,24 +100,24 @@ std::vector<torch::Tensor> rasterize_image_cpu(torch::Tensor V, torch::Tensor F,
+@@ -1,3 +1,4 @@
++// Modified by CreativeLabsGTO for the CreativelabsStudio app (low-VRAM mode, Windows build fixes, progress hooks, reference-photo texturing). Based on Tencent Hunyuan 3D 2.1; see NOTICE.
+ #include "rasterizer.h"
+ 
+ void rasterizeTriangleCPU(int idx, float* vt0, float* vt1, float* vt2, int width, int height, INT64* zbuffer, float* d, float occlusion_truncation) {
+@@ -100,24 +101,24 @@ std::vector<torch::Tensor> rasterize_image_cpu(torch::Tensor V, torch::Tensor F,
      auto INT64_options = torch::TensorOptions().dtype(torch::kInt64).requires_grad(false);
      auto findices = torch::zeros({height, width}, options);
      INT64 maxint = (INT64)MAXINT * (INT64)MAXINT + (MAXINT - 1);
@@ -127,10 +137,15 @@ index b3ff69f..4af6eeb 100644
      return {findices, barycentric};
  }
 diff --git a/hy3dpaint/custom_rasterizer/lib/custom_rasterizer_kernel/rasterizer_gpu.cu b/hy3dpaint/custom_rasterizer/lib/custom_rasterizer_kernel/rasterizer_gpu.cu
-index 709c1b8..cc6f354 100644
+index 709c1b8..a64e1e1 100644
 --- a/hy3dpaint/custom_rasterizer/lib/custom_rasterizer_kernel/rasterizer_gpu.cu
 +++ b/hy3dpaint/custom_rasterizer/lib/custom_rasterizer_kernel/rasterizer_gpu.cu
-@@ -108,20 +108,20 @@ std::vector<torch::Tensor> rasterize_image_gpu(torch::Tensor V, torch::Tensor F,
+@@ -1,3 +1,4 @@
++// Modified by CreativeLabsGTO for the CreativelabsStudio app (low-VRAM mode, Windows build fixes, progress hooks, reference-photo texturing). Based on Tencent Hunyuan 3D 2.1; see NOTICE.
+ #include "rasterizer.h"
+ 
+ __device__ void rasterizeTriangleGPU(int idx, float* vt0, float* vt1, float* vt2, int width, int height, INT64* zbuffer, float* d, float occlusion_truncation) {
+@@ -108,20 +109,20 @@ std::vector<torch::Tensor> rasterize_image_gpu(torch::Tensor V, torch::Tensor F,
      auto INT64_options = torch::TensorOptions().dtype(torch::kInt64).device(torch::kCUDA, device_id).requires_grad(false);
      auto findices = torch::zeros({height, width}, options);
      INT64 maxint = (INT64)MAXINT * (INT64)MAXINT + (MAXINT - 1);
@@ -156,10 +171,15 @@ index 709c1b8..cc6f354 100644
      return {findices, barycentric};
  }
 diff --git a/hy3dpaint/hunyuanpaintpbr/pipeline.py b/hy3dpaint/hunyuanpaintpbr/pipeline.py
-index 871dae5..1d2fac0 100644
+index 871dae5..51852b2 100644
 --- a/hy3dpaint/hunyuanpaintpbr/pipeline.py
 +++ b/hy3dpaint/hunyuanpaintpbr/pipeline.py
-@@ -626,6 +626,12 @@ class HunyuanPaintPipeline(StableDiffusionPipeline):
+@@ -1,3 +1,4 @@
++# Modified by CreativeLabsGTO for the CreativelabsStudio app (low-VRAM mode, Windows build fixes, progress hooks, reference-photo texturing). Based on Tencent Hunyuan 3D 2.1; see NOTICE.
+ # Hunyuan 3D is licensed under the TENCENT HUNYUAN NON-COMMERCIAL LICENSE AGREEMENT
+ # except for the third-party components listed below.
+ # Hunyuan 3D does not impose any additional limitations beyond what is outlined
+@@ -626,6 +627,12 @@ class HunyuanPaintPipeline(StableDiffusionPipeline):
          # 7. Denoising loop
          num_warmup_steps = len(timesteps) - num_inference_steps * self.scheduler.order
          self._num_timesteps = len(timesteps)
@@ -172,7 +192,7 @@ index 871dae5..1d2fac0 100644
          with self.progress_bar(total=num_inference_steps) as progress_bar:
              for i, t in enumerate(timesteps):
                  if self.interrupt:
-@@ -655,6 +661,21 @@ class HunyuanPaintPipeline(StableDiffusionPipeline):
+@@ -655,6 +662,21 @@ class HunyuanPaintPipeline(StableDiffusionPipeline):
                      return_dict=False,
                      **kwargs,
                  )[0]
@@ -194,7 +214,7 @@ index 871dae5..1d2fac0 100644
                  latents = rearrange(latents, "b n_pbr n c h w -> (b n_pbr n) c h w")
                  # perform guidance
                  if self.do_classifier_free_guidance:
-@@ -714,7 +735,16 @@ class HunyuanPaintPipeline(StableDiffusionPipeline):
+@@ -714,7 +736,16 @@ class HunyuanPaintPipeline(StableDiffusionPipeline):
                          callback(step_idx, t, latents)
  
          if not output_type == "latent":
@@ -213,10 +233,15 @@ index 871dae5..1d2fac0 100644
          else:
              image = latents
 diff --git a/hy3dpaint/hunyuanpaintpbr/unet/modules.py b/hy3dpaint/hunyuanpaintpbr/unet/modules.py
-index 55f0404..41251d5 100644
+index 55f0404..01025c1 100644
 --- a/hy3dpaint/hunyuanpaintpbr/unet/modules.py
 +++ b/hy3dpaint/hunyuanpaintpbr/unet/modules.py
-@@ -48,8 +48,11 @@ class Dino_v2(nn.Module):
+@@ -1,3 +1,4 @@
++# Modified by CreativeLabsGTO for the CreativelabsStudio app (low-VRAM mode, Windows build fixes, progress hooks, reference-photo texturing). Based on Tencent Hunyuan 3D 2.1; see NOTICE.
+ # Hunyuan 3D is licensed under the TENCENT HUNYUAN NON-COMMERCIAL LICENSE AGREEMENT
+ # except for the third-party components listed below.
+ # Hunyuan 3D does not impose any additional limitations beyond what is outlined
+@@ -48,8 +49,11 @@ class Dino_v2(nn.Module):
  
      def __init__(self, dino_v2_path):
          super(Dino_v2, self).__init__()
@@ -231,10 +256,15 @@ index 55f0404..41251d5 100644
          for param in self.parameters():
              param.requires_grad = False
 diff --git a/hy3dpaint/textureGenPipeline.py b/hy3dpaint/textureGenPipeline.py
-index a582892..abc626f 100644
+index a582892..23b332a 100644
 --- a/hy3dpaint/textureGenPipeline.py
 +++ b/hy3dpaint/textureGenPipeline.py
-@@ -34,6 +34,23 @@ from diffusers.utils import logging as diffusers_logging
+@@ -1,3 +1,4 @@
++# Modified by CreativeLabsGTO for the CreativelabsStudio app (low-VRAM mode, Windows build fixes, progress hooks, reference-photo texturing). Based on Tencent Hunyuan 3D 2.1; see NOTICE.
+ # Hunyuan 3D is licensed under the TENCENT HUNYUAN NON-COMMERCIAL LICENSE AGREEMENT
+ # except for the third-party components listed below.
+ # Hunyuan 3D does not impose any additional limitations beyond what is outlined
+@@ -34,6 +35,23 @@ from diffusers.utils import logging as diffusers_logging
  diffusers_logging.set_verbosity(50)
  
  
@@ -258,7 +288,7 @@ index a582892..abc626f 100644
  class Hunyuan3DPaintConfig:
      def __init__(self, max_num_view, resolution):
          self.device = "cuda"
-@@ -90,7 +107,9 @@ class Hunyuan3DPaintPipeline:
+@@ -90,7 +108,9 @@ class Hunyuan3DPaintPipeline:
          print("Models Loaded.")
  
      @torch.no_grad()
@@ -269,7 +299,7 @@ index a582892..abc626f 100644
          """Generate texture for 3D mesh using multiview diffusion"""
          # Ensure image_prompt is a list
          if isinstance(image_path, str):
-@@ -102,6 +121,7 @@ class Hunyuan3DPaintPipeline:
+@@ -102,6 +122,7 @@ class Hunyuan3DPaintPipeline:
          else:
              image_prompt = image_path
  
@@ -277,7 +307,7 @@ index a582892..abc626f 100644
          # Process mesh
          path = os.path.dirname(mesh_path)
          if use_remesh:
-@@ -115,9 +135,12 @@ class Hunyuan3DPaintPipeline:
+@@ -115,9 +136,12 @@ class Hunyuan3DPaintPipeline:
              output_mesh_path = os.path.join(path, f"textured_mesh.obj")
  
          # Load mesh
@@ -290,7 +320,7 @@ index a582892..abc626f 100644
  
          ########### View Selection #########
          selected_camera_elevs, selected_camera_azims, selected_view_weights = self.view_processor.bake_view_selection(
-@@ -132,6 +155,7 @@ class Hunyuan3DPaintPipeline:
+@@ -132,6 +156,7 @@ class Hunyuan3DPaintPipeline:
          )
          position_maps = self.view_processor.render_position_multiview(selected_camera_elevs, selected_camera_azims)
  
@@ -298,7 +328,7 @@ index a582892..abc626f 100644
          ##########  Style  ###########
          image_caption = "high quality"
          image_style = []
-@@ -145,6 +169,7 @@ class Hunyuan3DPaintPipeline:
+@@ -145,6 +170,7 @@ class Hunyuan3DPaintPipeline:
          image_style = [image.convert("RGB") for image in image_style]
  
          ###########  Multiview  ##########
@@ -306,7 +336,7 @@ index a582892..abc626f 100644
          multiviews_pbr = self.models["multiview_model"](
              image_style,
              normal_maps + position_maps,
-@@ -152,6 +177,7 @@ class Hunyuan3DPaintPipeline:
+@@ -152,6 +178,7 @@ class Hunyuan3DPaintPipeline:
              custom_view_size=self.config.resolution,
              resize_input=True,
          )
@@ -314,7 +344,7 @@ index a582892..abc626f 100644
          ###########  Enhance  ##########
          enhance_images = {}
          enhance_images["albedo"] = copy.deepcopy(multiviews_pbr["albedo"])
-@@ -161,12 +187,23 @@ class Hunyuan3DPaintPipeline:
+@@ -161,12 +188,23 @@ class Hunyuan3DPaintPipeline:
              enhance_images["albedo"][i] = self.models["super_model"](enhance_images["albedo"][i])
              enhance_images["mr"][i] = self.models["super_model"](enhance_images["mr"][i])
  
@@ -338,7 +368,7 @@ index a582892..abc626f 100644
          texture, mask = self.view_processor.bake_from_multiview(
              enhance_images["albedo"], selected_camera_elevs, selected_camera_azims, selected_view_weights
          )
-@@ -176,6 +213,7 @@ class Hunyuan3DPaintPipeline:
+@@ -176,6 +214,7 @@ class Hunyuan3DPaintPipeline:
          )
          mask_mr_np = (mask_mr.squeeze(-1).cpu().numpy() * 255).astype(np.uint8)
  
@@ -346,7 +376,7 @@ index a582892..abc626f 100644
          ##########  inpaint  ###########
          texture = self.view_processor.texture_inpaint(texture, mask_np)
          self.render.set_texture(texture, force_set=True)
-@@ -183,7 +221,9 @@ class Hunyuan3DPaintPipeline:
+@@ -183,7 +222,9 @@ class Hunyuan3DPaintPipeline:
              texture_mr = self.view_processor.texture_inpaint(texture_mr, mask_mr_np)
              self.render.set_texture_mr(texture_mr)
  
@@ -357,10 +387,15 @@ index a582892..abc626f 100644
          if save_glb:
              convert_obj_to_glb(output_mesh_path, output_mesh_path.replace(".obj", ".glb"))
 diff --git a/hy3dpaint/utils/image_super_utils.py b/hy3dpaint/utils/image_super_utils.py
-index 8d56d4f..dbe746a 100644
+index 8d56d4f..b00b1af 100644
 --- a/hy3dpaint/utils/image_super_utils.py
 +++ b/hy3dpaint/utils/image_super_utils.py
-@@ -27,7 +27,7 @@ class imageSuperNet:
+@@ -1,3 +1,4 @@
++# Modified by CreativeLabsGTO for the CreativelabsStudio app (low-VRAM mode, Windows build fixes, progress hooks, reference-photo texturing). Based on Tencent Hunyuan 3D 2.1; see NOTICE.
+ # Hunyuan 3D is licensed under the TENCENT HUNYUAN NON-COMMERCIAL LICENSE AGREEMENT
+ # except for the third-party components listed below.
+ # Hunyuan 3D does not impose any additional limitations beyond what is outlined
+@@ -27,7 +28,7 @@ class imageSuperNet:
              model_path=config.realesrgan_ckpt_path,
              dni_weight=None,
              model=model,
@@ -370,10 +405,15 @@ index 8d56d4f..dbe746a 100644
              pre_pad=0,
              half=True,
 diff --git a/hy3dpaint/utils/multiview_utils.py b/hy3dpaint/utils/multiview_utils.py
-index 03f0557..2546684 100644
+index 03f0557..4150c0d 100644
 --- a/hy3dpaint/utils/multiview_utils.py
 +++ b/hy3dpaint/utils/multiview_utils.py
-@@ -37,6 +37,7 @@ class multiviewDiffusionNet:
+@@ -1,3 +1,4 @@
++# Modified by CreativeLabsGTO for the CreativelabsStudio app (low-VRAM mode, Windows build fixes, progress hooks, reference-photo texturing). Based on Tencent Hunyuan 3D 2.1; see NOTICE.
+ # Hunyuan 3D is licensed under the TENCENT HUNYUAN NON-COMMERCIAL LICENSE AGREEMENT
+ # except for the third-party components listed below.
+ # Hunyuan 3D does not impose any additional limitations beyond what is outlined
+@@ -37,6 +38,7 @@ class multiviewDiffusionNet:
          model_path = huggingface_hub.snapshot_download(
              repo_id=config.multiview_pretrained_path,
              allow_patterns=["hunyuan3d-paintpbr-v2-1/*"],
@@ -381,7 +421,7 @@ index 03f0557..2546684 100644
          )
  
          model_path = os.path.join(model_path, "hunyuan3d-paintpbr-v2-1")
-@@ -52,10 +53,34 @@ class multiviewDiffusionNet:
+@@ -52,10 +54,34 @@ class multiviewDiffusionNet:
          setattr(pipeline, "view_size", cfg.model.params.get("view_size", 320))
          self.pipeline = pipeline.to(self.device)
  
@@ -417,7 +457,7 @@ index 03f0557..2546684 100644
  
      def seed_everything(self, seed):
          random.seed(seed)
-@@ -98,7 +123,12 @@ class multiviewDiffusionNet:
+@@ -98,7 +124,12 @@ class multiviewDiffusionNet:
          kwargs["images_position"] = position_image
  
          if hasattr(self.pipeline.unet, "use_dino") and self.pipeline.unet.use_dino:
@@ -432,10 +472,11 @@ index 03f0557..2546684 100644
          sync_condition = None
 diff --git a/hy3dpaint/utils/reference_views.py b/hy3dpaint/utils/reference_views.py
 new file mode 100644
-index 0000000..e882017
+index 0000000..245df32
 --- /dev/null
 +++ b/hy3dpaint/utils/reference_views.py
-@@ -0,0 +1,259 @@
+@@ -0,0 +1,260 @@
++# Created by CreativeLabsGTO for the CreativelabsStudio app. This file is not part of Tencent Hunyuan 3D 2.1; it is distributed alongside it, see NOTICE.
 +"""Use real product photos as texture sources.
 +
 +The paint model generates 6 canonical views (front, right, back, left, top, bottom). When the user

@@ -6,6 +6,8 @@
 
 Built for product assets (footwear and apparel first), tuned to run on an **8 GB** laptop GPU.
 
+> **Territory.** The shape and texture model (Hunyuan3D-2.1, Tencent) is licensed **only for use outside the European Union, the United Kingdom and South Korea**, and that includes the assets it generates. Do not install or use this software if you are in one of those territories. See [Licenses](#licenses-read-this).
+
 ## What it does
 
 | Step | What you get |
@@ -48,10 +50,12 @@ Manual install, for the curious: `installer/setup.ps1 -Step all` runs the same s
 The code in this repository is MIT licensed (see `LICENSE`); the Blender add-on in `blender_addon/` is GPL-3.0-or-later. **The AI models are not ours and are not included**; the wizard downloads them from their authors, and their licenses apply to your use:
 
 - **Hunyuan3D-2.1** (Tencent) is under the Tencent Hunyuan 3D 2.1 Community License. It is **only licensed for use outside the European Union, the United Kingdom and South Korea**, and that covers the generated *output* as well. Companies with more than 1 million monthly active users need a separate license. If you are in the EU, UK or South Korea, you are not licensed to use this model. Read it: <https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1/blob/main/LICENSE>
-- **SDXL Turbo** (Stability AI): check its license for commercial use.
+- **SDXL Turbo** (Stability AI) is under the Stability AI Non-Commercial Research Community License. Commercial use needs a Stability AI membership: <https://huggingface.co/stabilityai/sdxl-turbo/blob/main/LICENSE.md>
 - DINOv2 (Meta), Real-ESRGAN, U²-Net (rembg): permissive open licenses.
 
-`backend/patches/` contains our modifications to Hunyuan3D-2.1 as a patch against a pinned upstream revision (the modified files carry that notice); the upstream source is cloned by the installer. See `NOTICE`.
+`backend/patches/` contains our modifications to Hunyuan3D-2.1 as a patch against a pinned upstream revision (every modified file carries a notice saying so) together with a copy of Tencent's license; the upstream source is cloned by the installer. You must not use Hunyuan3D-2.1 or its output to train or improve other AI models. See `NOTICE`.
+
+**Provider and affiliation.** CreativelabsStudio is provided by CreativeLabsGTO. Tencent is not affiliated with, associated with, sponsoring or endorsing CreativelabsStudio or CreativeLabsGTO.
 
 ## Development
 
@@ -66,6 +70,10 @@ npm run build          # production build, used by "CreativelabsStudio.bat"
 - Backend: FastAPI on `localhost:8791` (`backend/app`), single GPU worker queue with cancel and fast-track. Tests: `backend/test_*.py` (run with the backend venv).
 - Pipelines: `backend/app/pipeline.py`; texture-photo registration: `backend/vendor/.../hy3dpaint/utils/reference_views.py` (shipped through the patch).
 - Older experimental backends (`sf3d`, `triposr`) remain selectable with `MESH_BACKEND`, but need their own environment (see the git history of this README).
+
+## Contributing, security, support
+
+Issues and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md). Questions and bug reports go to the [issue tracker](https://github.com/NicoFromCreativeLabs/CreativelabsStudio/issues).
 
 ---
 

@@ -1,3 +1,4 @@
+# Created by CreativeLabsGTO for the CreativelabsStudio app (build script for the mesh_inpaint_processor extension). Not part of Tencent Hunyuan 3D 2.1; distributed alongside it, see NOTICE.
 from pybind11.setup_helpers import Pybind11Extension, build_ext
 from setuptools import setup
 

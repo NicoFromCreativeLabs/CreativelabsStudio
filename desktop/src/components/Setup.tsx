@@ -298,20 +298,24 @@ export function Setup({ api, onDone }: Props) {
             <ul className="licenses">
               <li>
                 <strong>Hunyuan3D-2.1 (Tencent)</strong>
-                <span>Shape and texture. Its community license has territory and usage limits (it excludes the EU, UK and South Korea, among other terms).</span>
+                <span>Shape and texture. Its community license has territory and usage limits (it excludes the EU, UK and South Korea, among other terms). You may not use the models or their output to train or improve other AI models.</span>
                 <button className="link" onClick={() => api.openUrl("https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1/blob/main/LICENSE")}>
                   Read the license ↗
                 </button>
               </li>
               <li>
                 <strong>SDXL Turbo (Stability AI)</strong>
-                <span>Text to image. Check its license for commercial use.</span>
+                <span>Text to image. Stability AI&apos;s non-commercial research community license: commercial use needs a Stability AI membership.</span>
               </li>
               <li>
                 <strong>DINOv2 (Meta), Real-ESRGAN, U²-Net</strong>
                 <span>Image encoder, upscaler and background remover, under permissive open licenses.</span>
               </li>
             </ul>
+            <p className="provider-note">
+              CreativelabsStudio is provided by CreativeLabsGTO. Tencent is not affiliated with, associated with, sponsoring or endorsing CreativelabsStudio or
+              CreativeLabsGTO.
+            </p>
             <label className="accept">
               <input type="checkbox" checked={outsideTerritory} onChange={(e) => setOutsideTerritory(e.target.checked)} />
               <span>I am located outside the European Union, the United Kingdom and South Korea, and I will use the models and their output only there.</span>

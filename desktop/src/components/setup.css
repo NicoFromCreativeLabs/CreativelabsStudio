@@ -73,6 +73,7 @@
 .note { margin: 14px 0 0; padding: 10px 14px; border: 1px solid var(--ink); font-size: 13px; }
 
 .territory-warning { border: 2px solid var(--ink); background: var(--warn-bg); padding: 14px 16px; margin: 0 0 16px; display: flex; flex-direction: column; gap: 6px; max-width: 760px; }
+.provider-note { font-size: 12px; color: var(--mute); max-width: 720px; margin: 14px 0 18px; }
 .territory-warning strong { font-size: 15px; text-transform: uppercase; letter-spacing: 0.04em; }
 .territory-warning span { font-size: 14px; color: var(--ink); }
 .licenses li { padding: 14px 4px; border-bottom: 1px solid var(--soft); display: flex; flex-direction: column; gap: 4px; }

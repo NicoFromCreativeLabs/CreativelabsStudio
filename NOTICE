@@ -3,10 +3,12 @@ Copyright (c) 2024-2026 CreativeLabsGTO (MIT, see LICENSE). The Blender add-on i
 
 Third-party works used by this software (not included in this repository unless stated):
 
-Tencent Hunyuan 3D 2.1 is licensed under the Tencent Hunyuan 3D 2.1 Community License Agreement, Copyright (c) 2025 Tencent. All Rights Reserved. The trademark rights of "Tencent Hunyuan" are owned by Tencent or its affiliate.
-  - backend/patches/hunyuan3d21-8gb-windows.patch modifies files of Tencent Hunyuan 3D 2.1 (low-VRAM mode, Windows build fixes, progress hooks, reference-photo texturing). The patch is applied to a clone of https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1 at the pinned revision; the modified files carry this notice.
-  - Use of the Works and their Output is limited to the Territory (worldwide except the EU, UK and South Korea) and subject to the Acceptable Use Policy.
+Tencent Hunyuan 3D 2.1 is licensed under the Tencent Hunyuan 3D 2.1 Community License Agreement, Copyright © 2025 Tencent. All Rights Reserved. The trademark rights of “Tencent Hunyuan” are owned by Tencent or its affiliate.
+  - A copy of that agreement is in backend/patches/TENCENT-HUNYUAN-3D-2.1-LICENSE.txt (also at https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1/blob/main/LICENSE).
+  - backend/patches/hunyuan3d21-8gb-windows.patch modifies files of Tencent Hunyuan 3D 2.1 (low-VRAM mode, Windows build fixes, progress hooks, reference-photo texturing) and adds hy3dpaint/utils/reference_views.py. The patch is applied to a clone of https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1 at the pinned revision; every modified or added file carries a notice at its top saying so.
+  - Use of the Works and their Output is limited to the Territory (worldwide except the European Union, the United Kingdom and South Korea) and subject to the Acceptable Use Policy. The Works and their Output must not be used to improve any other AI model.
+  - Provider: CreativelabsStudio is provided by CreativeLabsGTO. Tencent is not affiliated with, associated with, sponsoring or endorsing CreativelabsStudio or CreativeLabsGTO.
 
-SDXL Turbo, Stability AI: downloaded at install time, under its own license.
+SDXL Turbo, Stability AI: downloaded at install time under the Stability AI Non-Commercial Research Community License (commercial use needs a Stability AI membership), https://huggingface.co/stabilityai/sdxl-turbo/blob/main/LICENSE.md
 DINOv2, Meta: Apache-2.0. Real-ESRGAN: BSD-3-Clause. U2-Net / rembg: Apache-2.0 / MIT.
 three.js, React, Electron, FastAPI, PyTorch and the other dependencies: their respective licenses.
