@@ -12,9 +12,12 @@ if errorlevel 1 (
   exit /b 0
 )
 cd desktop
-call npm install || goto :fail
+echo [1/3] Downloading app files. This takes a minute or two...
+call npm install --no-audit --no-fund --loglevel=error || goto :fail
+echo [2/3] Building the app...
 call npm run build || goto :fail
 cd ..
+echo [3/3] Opening the setup wizard. Keep this window open while you use it.
 rem --setup forces the wizard even if everything is already installed (repair / update)
 start "" /b cmd /c "cd desktop && npx electron dist-electron\main.js --setup"
 exit /b 0
