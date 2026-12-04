@@ -4,7 +4,7 @@
 
 **Image to 3D, locally.** A desktop app by [CreativeLabsGTO](https://creativelabsgto.com) that turns product photos and prompts into textured, game-ready 3D assets on your own NVIDIA GPU. Nothing is uploaded and there are no credits.
 
-Built for product assets (footwear and apparel first), tuned to run on an **8 GB** laptop GPU.
+Built for product assets (footwear and apparel first), tuned to run on an **8 GB** laptop GPU. Powered by Stability AI (concept images) and Tencent Hunyuan (shape and texture).
 
 > **Free project.** CreativelabsStudio is shared free of charge. CreativeLabsGTO does not sell it or make money from it. The licenses of the AI models still apply to everyone who uses it, including the territory limit below.
 
@@ -26,18 +26,20 @@ flowchart LR
     C --> D["PBR texture<br/>Hunyuan3D-2.1 paint"]
     P["More photos<br/>(optional)"] --> D
     D --> E["Optimize<br/>Blender"]
-    E --> F["GLB + FBX<br/>+ PNG maps"]
+    E --> F["FBX + OBJ (quads)<br/>GLB + PNG maps"]
 ```
 
 ### 1. Make the concept
 
-Type what you want and press **Generate Concept** (SDXL Turbo), or press **Upload Image** to use your own product photo. The background is removed and the object is centred. You can refine the picture with an art-direction sentence, or open the built-in editor to erase or restore pixels, feather the mask and adjust curves.
+Type what you want and press **Enter** in the Concept workspace (SDXL Turbo), or **Ctrl+O** to use your own product photo. The background is removed and the object is centred. You can refine the picture with an art-direction sentence, or open the built-in editor to erase or restore pixels, feather the mask and adjust curves.
+
+![The Concept workspace with a generated chair, ready to become 3D](docs/images/concept.png)
 
 ![The built-in image editor with a chair concept, mask tools and curves](docs/images/image-editor.png)
 
 ### 2. Sculpt the shape
 
-**Make 3D** turns that single image into a mesh: about 2 minutes, or about 5 with **Finer Shape**. The progress panel shows the current phase and warns you when GPU heat is slowing things down. Floating debris and the floor plate the model sometimes invents are removed.
+**Make 3D** (**Ctrl+Enter**) turns that single image into a mesh: about 2 minutes, or about 5 with **Finer Shape**. The progress panel shows the current phase and warns you when GPU heat is slowing things down. Floating debris and the floor plate the model sometimes invents are removed.
 
 | While it works | The untextured shape |
 | --- | --- |
@@ -51,11 +53,23 @@ Type what you want and press **Generate Concept** (SDXL Turbo), or press **Uploa
 
 ### 4. Optimize for games and AR
 
-**Optimize** sends the mesh to Blender in the background: quad retopology under the triangle budget you choose (6.5K, 15K or 30K), seams and UVs, then normal, base color, roughness, metallic and AO maps baked from the detailed mesh into the new UVs. Two remeshes are tried (free flow and sharp edge) and the one that keeps more of the original detail wins.
+**Optimize** sends the mesh to Blender in the background: quad retopology under the triangle budget you choose (6.5K, 15K or 30K), seams and UVs, then normal, base color, roughness, metallic and AO maps baked from the detailed mesh into the new UVs. Two remeshes are tried (free flow and sharp edge) and the one that keeps more of the original detail wins. The Blender add-on runs the same steps, so both give the same kind of mesh. Start it from the Model workspace sidebar or **Object › Optimize**. On an optimized version, the Wireframe view shows the real quads.
+
+**Source cleanup.** Normal maps record the detailed mesh exactly as it looks, and generated meshes arrive faceted and a little bumpy. Before remeshing and baking, Optimize can clean a copy of it (set in the sidebar or **Object › Source Cleanup**):
+
+- **Shade smooth** (on by default) keeps the facet stripes out of the normal map.
+- **Smooth surface** (Off, Light, Medium, Strong) removes ripples and dents without thinning the object. Higher settings also soften fine detail.
+- **Pre-subdivide** (Off, ×1, ×2) rounds the surface further. It softens corners and makes Optimize much slower.
+
+To try other settings, pick the version before the optimized one and run Optimize again.
+
+![A stool optimized four ways, with its normal maps: without cleanup the facets are baked in; shade smooth, smoothing and subdivision progressively remove them](docs/images/source-cleanup.png)
+
+> **Quads or triangles?** The GLB file is always triangles, because the format cannot store quads. For clean quads in Blender, Maya or Substance, use **Quads (FBX)**, or the FBX or OBJ in the package.
 
 ![Optimization in progress: import, retopology, UV layout, bake, export](docs/images/optimizing.png)
 
-For the chair in these pictures, 23,438 triangles became 11,550 (5,775 quads), with 16 UV islands and 2048 px maps:
+For the chair in these pictures, 23,438 triangles became 11,444 (5,722 quads), with 21 UV islands and 2048 px maps, using shade smooth and Medium smoothing:
 
 | Result | Wireframe |
 | --- | --- |
@@ -63,9 +77,38 @@ For the chair in these pictures, 23,438 triangles became 11,550 (5,775 quads), w
 
 ### 5. Compare versions and export
 
-Every finished step (shape, floor removed, textured, optimized) is kept in the bar above the model. Click one to switch, or press **Ctrl+Z** to step back, so a bad optimization never replaces your mesh. **Save As** exports the current mesh. **Download Package** gives you a zip with GLB, FBX and the PNG maps, ready for a game engine, Blender or Substance 3D Painter.
+Every finished step (shape, floor removed, textured, optimized) is kept in the viewport header. Click one to switch, or press **Ctrl+Z** to step back, so a bad optimization never replaces your mesh. **File › Export** saves the current mesh as GLB (**Ctrl+S**). Its **Asset Package** gives you a zip with FBX and OBJ (quads), GLB (triangles) and the PNG maps, ready for a game engine, Blender or Substance 3D Painter.
 
-The viewer has solid, material, wireframe and normal views; press **Z** for a Blender-style pie menu. The interface follows your system's light or dark theme, or the one you pick with the button at the top right.
+### 6. UV islands and seams
+
+The **UV Edit** workspace (**Tab**) shows the model beside its UV layout: islands, seam borders, the baked texture and a stretch view (blue gets fewer texture pixels than average, red more). Hover an island to find it on the model. Textured versions can be viewed; **optimized** versions open in edit mode and can be re-cut:
+
+![The UV Edit workspace: seams and a selected edge loop on the model beside the UV islands](docs/images/uv-edit.png)
+
+1. Select edges on the model or in the UV editor, then press **M** to mark them as seams (**Alt+M** clears). **Alt+click** takes the whole edge loop.
+2. Press **U**, then **U** again, to preview the unwrap. **UV › Live Unwrap** redoes it as you work.
+3. **Apply & bake** (**Ctrl+Enter**) bakes all the maps again from the detailed mesh into the new UVs, as a new version. The old one is kept.
+
+### 7. Workspaces, menus and hotkeys
+
+The interface is organised the way Blender is: **Concept**, **Model** and **UV Edit** workspaces, menus in each editor header, a status bar that shows what the keys do right now, **F3** to search every command and **F1** for the full shortcut list. The interface follows your system's light or dark theme, or the one you pick with the button at the top right.
+
+| Keys | Action |
+|---|---|
+| Drag, Shift+drag, wheel | Orbit, pan, zoom |
+| Z, Shift+Z | Shading pie, toggle wireframe |
+| Numpad 1 / 3 / 7 (Ctrl for the opposite side), Home, Numpad . | Front / right / top view, frame all, frame selected |
+| Tab | Object mode and edit mode |
+| G, R, S (Alt to clear) | Move, rotate, scale the model |
+| N | Sidebar |
+| Click, Shift+click, Ctrl+click | Select an edge, add or remove, shortest path |
+| Alt+click, Ctrl+Alt+click | Edge loop, edge ring |
+| L, Shift+L | Select or deselect the region up to the seams |
+| A, Alt+A, Ctrl+I, B | Select all, none, invert, box select |
+| Ctrl + / Ctrl - | Grow or shrink the selection |
+| M, Alt+M | Mark or clear seams |
+| U, Ctrl+E, right click | UV mapping menu, edge menu, context menu |
+| Ctrl+Z, Ctrl+Shift+Z | Undo and redo (previous and next version in object mode) |
 
 ### Under the hood
 
@@ -88,8 +131,8 @@ A Blender add-on with the same optimization pipeline lives in `blender_addon/`; 
 You need an NVIDIA GPU with **8 GB or more**, about **45 GB of free disk** and an internet connection.
 
 1. Download or clone this repository.
-2. Double-click **`Install CreativelabsStudio.bat`**. It installs Node.js if needed and opens the **setup wizard**.
-3. The wizard checks your PC, installs what is missing (Python 3.10, Git, Visual Studio C++ Build Tools, Blender) with Windows' package manager, lets you read the model licenses, then installs everything and downloads the models (about 20 GB). The models are downloaded once and reused every time you open the app.
+2. Double-click **`Install CreativelabsStudio.bat`**. It installs Node.js (22.12 or newer) if needed and opens the **setup wizard**.
+3. The wizard checks your PC, installs what is missing (Python 3.10, Git, Visual Studio C++ Build Tools, Blender) with Windows' package manager, lets you read the model licenses, then installs everything and downloads whichever models are not on your PC yet (up to about 25 GB).
 4. Start the app from the desktop shortcut or **`CreativelabsStudio.bat`**.
 
 The wizard cannot install **CUDA Toolkit 11.8** for you (NVIDIA does not offer it through winget); it links to the download. Only the *Development* components are needed, and only once, to compile the CUDA rasterizer.
@@ -99,6 +142,14 @@ The wizard cannot install **CUDA Toolkit 11.8** for you (NVIDIA does not offer i
 To repair or update an install, run `Install CreativelabsStudio.bat` again. Every step is safe to repeat.
 
 Manual install, for the curious: `installer/setup.ps1 -Step all` runs the same steps without the wizard. See `installer/` and `backend/patches/README.md`.
+
+## Models
+
+**Downloaded once, shared by every copy.** Setup first looks for models that are already on your PC and downloads only what is missing. New installs keep the large models in `%LOCALAPPDATA%\CreativelabsStudio\models`. If you installed an earlier version, open it once after updating, or press **Use models from another folder** in the setup wizard and pick the old app folder. Keep that folder: the new copy reads the models from it.
+
+**Your own image model.** **Edit › AI Models** (**Ctrl+,**) lets you replace SDXL Turbo, which makes the concept pictures, with a Stable Diffusion 1.5/2.x or SDXL model: a `.safetensors` checkpoint (for example from your ComfyUI `models/checkpoints` folder), a diffusers model folder, or a Hugging Face `owner/name`. LoRA, VAE and FLUX files are not supported, and only safetensors weights are loaded. Your model's license applies to what you make with it.
+
+The 3D shape and texture models (Hunyuan3D-2.1) cannot be swapped yet. You can also make a picture in any other tool and bring it in with **Upload Image**.
 
 ## Install messages
 
@@ -115,7 +166,7 @@ Lines such as `npm warn deprecated …` or a count of vulnerabilities are npm no
 The code in this repository is MIT licensed (see `LICENSE`); the Blender add-on in `blender_addon/` is GPL-3.0-or-later. **The AI models are not ours and are not included**; the wizard downloads them from their authors, and their licenses apply to your use:
 
 - **Hunyuan3D-2.1** (Tencent) is under the Tencent Hunyuan 3D 2.1 Community License. It is **only licensed for use outside the European Union, the United Kingdom and South Korea**, and that covers the generated *output* as well. Companies with more than 1 million monthly active users need a separate license. If you are in the EU, UK or South Korea, you are not licensed to use this model. Read it: <https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1/blob/main/LICENSE>
-- **SDXL Turbo** (Stability AI) is under the Stability AI Non-Commercial Research Community License. Commercial use needs a Stability AI membership: <https://huggingface.co/stabilityai/sdxl-turbo/blob/main/LICENSE.md>
+- **SDXL Turbo** (Stability AI) is under the [Stability AI Community License](https://huggingface.co/stabilityai/sdxl-turbo/blob/main/LICENSE.md). It covers research and non-commercial use, and commercial use for those with less than US$1,000,000 annual revenue who [register with Stability AI](https://stability.ai/community-license); above that an enterprise license is needed. Its outputs must not be used to create or improve foundational generative AI models. **Powered by Stability AI.**
 - DINOv2 (Meta), Real-ESRGAN, U²-Net (rembg): permissive open licenses.
 
 `backend/patches/` contains our modifications to Hunyuan3D-2.1 as a patch against a pinned upstream revision (every modified file carries a notice saying so) together with a copy of Tencent's license; the upstream source is cloned by the installer. You must not use Hunyuan3D-2.1 or its output to train or improve other AI models. See `NOTICE`.

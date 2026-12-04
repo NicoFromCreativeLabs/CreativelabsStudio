@@ -1,5 +1,6 @@
 """Game-ready optimisation: runs the AI Asset Finisher Blender add-on headless
-(retopology under a triangle budget -> seams/UVs -> bake maps into the new UVs -> export)."""
+(retopology under a triangle budget -> seams/UVs -> bake maps into the new UVs -> export),
+and re-unwraps its result along seams edited in the app."""
 from __future__ import annotations
 
 import glob
@@ -13,7 +14,13 @@ import threading
 from collections.abc import Callable
 from pathlib import Path
 
-CLI = Path(__file__).resolve().parent.parent.parent / "blender_addon" / "cli" / "optimize_asset.py"
+CLI_DIR = Path(__file__).resolve().parent.parent.parent / "blender_addon" / "cli"
+CLI = CLI_DIR / "optimize_asset.py"
+UNWRAP_CLI = CLI_DIR / "unwrap_asset.py"
+
+# Written by the CLI for the app itself; not part of the downloadable package.
+SOURCE_BLEND = "_source.blend"
+TOPOLOGY_JSON = "_topology.json"
 
 # bake log lines -> progress (maps are baked in this order)
 _BAKE_PROGRESS = {"basecolor": 0.60, "roughness": 0.68, "metallic": 0.76, "ao": 0.84, "normal": 0.89}
@@ -51,16 +58,35 @@ def run_optimize(
     max_tris: int,
     resolution: int,
     on_progress: Callable[[str, float], None],
+    cleanup: tuple[int, int, int] = (1, 0, 0),
 ) -> dict:
-    """Blocking. `on_progress` may raise (job cancelled): the Blender process is then killed."""
-    blender = find_blender()
-    if blender is None or not CLI.exists():
-        raise RuntimeError("Blender was not found. Install Blender 4.2+ or set BLENDER_EXE.")
+    """Blocking. `on_progress` may raise (job cancelled): the Blender process is then killed.
+    `cleanup` is (shade smooth 0/1, smoothing passes, subdivision levels) for the source mesh."""
     out_dir.mkdir(parents=True, exist_ok=True)
-    cmd = [
-        str(blender), "-b", "--factory-startup", "--python", str(CLI), "--",
-        str(src), str(out_dir), str(target_tris), str(max_tris), str(resolution),
-    ]
+    return _run_blender(CLI, [src, out_dir, target_tris, max_tris, resolution, *cleanup], on_progress)
+
+
+def run_unwrap(
+    src: Path,
+    previous_dir: Path,
+    out_dir: Path,
+    seams: list[tuple[int, int]],
+    bake: bool,
+    resolution: int,
+    on_progress: Callable[[str, float], None],
+) -> dict:
+    """Unwrap the optimised mesh in `previous_dir` along `seams`; with `bake`, also bake the maps again."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    request = out_dir / "_request.json"
+    request.write_text(json.dumps({"seams": seams, "bake": bake}), encoding="utf-8")
+    return _run_blender(UNWRAP_CLI, [src, previous_dir, out_dir, request, resolution], on_progress)
+
+
+def _run_blender(script: Path, args: list, on_progress: Callable[[str, float], None]) -> dict:
+    blender = find_blender()
+    if blender is None or not script.exists():
+        raise RuntimeError("Blender was not found. Install Blender 4.2+ or set BLENDER_EXE.")
+    cmd = [str(blender), "-b", "--factory-startup", "--python", str(script), "--", *(str(a) for a in args)]
     flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
     proc = subprocess.Popen(
         cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", creationflags=flags
@@ -110,5 +136,5 @@ def run_optimize(
         proc.wait()
         raise
     if code != 0 or result is None:
-        raise RuntimeError("Blender optimisation failed:\n" + "\n".join(tail[-8:]))
+        raise RuntimeError("Blender step failed:\n" + "\n".join(tail[-8:]))
     return result

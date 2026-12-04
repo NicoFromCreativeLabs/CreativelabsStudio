@@ -6,7 +6,7 @@ import { getGpu, type GpuState, type JobStatus } from "../api";
 // usually takes (typical durations + elapsed), never look frozen (continuous motion + a slow-job
 // notice), and keep the user company (rotating explanations).
 
-export type JobOp = "image" | "upload" | "shape" | "texture" | "optimize";
+export type JobOp = "image" | "upload" | "shape" | "texture" | "optimize" | "unwrap";
 
 interface Phase {
   label: string;
@@ -43,6 +43,12 @@ const PHASES: Record<JobOp, Phase[]> = {
     { label: "Bake maps", test: /bak/ },
     { label: "Export", test: /export|done/ },
   ],
+  unwrap: [
+    { label: "Load", test: /start|import|load/ },
+    { label: "Unwrap", test: /unwrap/ },
+    { label: "Bake maps", test: /bak/ },
+    { label: "Export", test: /export|done/ },
+  ],
 };
 
 export const OP_TITLE: Record<JobOp, string> = {
@@ -51,10 +57,11 @@ export const OP_TITLE: Record<JobOp, string> = {
   shape: "Sculpting the 3D shape",
   texture: "Painting textures",
   optimize: "Optimizing for games",
+  unwrap: "Unwrapping along your seams",
 };
 
 /** Typical duration on a cool GPU, in seconds. */
-export const OP_TYPICAL: Record<JobOp, number> = { image: 25, upload: 10, shape: 150, texture: 420, optimize: 100 };
+export const OP_TYPICAL: Record<JobOp, number> = { image: 25, upload: 10, shape: 150, texture: 420, optimize: 100, unwrap: 30 };
 
 const TIPS: Record<JobOp, string[]> = {
   image: [
@@ -78,8 +85,9 @@ const TIPS: Record<JobOp, string[]> = {
   optimize: [
     "Retopology rebuilds the mesh as clean quads, light enough for games (under 15K triangles).",
     "Baking transfers the fine detail of the heavy mesh onto the light one, so it still looks detailed.",
-    "You’ll get GLB, FBX and PNG maps in one zip.",
+    "You’ll get GLB, FBX, OBJ and PNG maps in one zip. FBX and OBJ keep the quads.",
   ],
+  unwrap: ["The maps are baked again from the detailed mesh into your new UV layout.", "Your previous version is kept: switch back from the bar at the top."],
 };
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;

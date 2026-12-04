@@ -5,12 +5,14 @@
   powershell -ExecutionPolicy Bypass -File installer\setup.ps1 -Step all
 
   Steps: check | venv | deps | vendor | extensions | models | finish | all | tool -Tool python|git|node|vs|blender
+         | modelsdir -ModelsDir <folder that already has the models>
   Every step is safe to re-run. Output is plain lines; lines starting with "##" are progress markers
   ("##PROGRESS 0.4") that the wizard turns into its bar.
 #>
 param(
   [string]$Step = "check",
   [string]$Tool = "",
+  [string]$ModelsDir = "",
   [switch]$SkipModels
 )
 
@@ -102,7 +104,32 @@ function Step-Check {
   $r.vendor = (Test-Path (Join-Path $Vendor "hy3dpaint"))
   $r.installed = (Test-Path $StateFile)
   $r.root = $Root
-  $r | ConvertTo-Json -Compress
+  # models already on this PC (from this copy, another copy, or the shared folder) are not downloaded again
+  $r.models = Get-ModelStatus $r.python310
+  if ($r.models) {
+    $have = ($r.models.models | Where-Object { $_.found } | Measure-Object -Property size_gb -Sum).Sum
+    $r.disk_needed_gb = [math]::Max(15, [math]::Round(45 - $have))
+  }
+  $r | ConvertTo-Json -Compress -Depth 5
+}
+
+function Get-ModelStatus($py) {
+  if (-not $py) { return $null }
+  try {
+    $json = & $py -I (Join-Path $Backend "app\model_store.py") status $Backend 2>$null
+    if ($LASTEXITCODE -eq 0 -and $json) { return $json | ConvertFrom-Json }
+  } catch {}
+  return $null
+}
+
+# ------------------------------------------------------------------------------------------- modelsdir
+function Step-ModelsDir {
+  # the user points at a folder that already holds the models (an older copy of the app, a shared drive...)
+  $py = Find-Python310
+  if (-not $py) { throw "Python 3.10 is needed first." }
+  if (-not $ModelsDir) { throw "No folder given." }
+  & $py -I (Join-Path $Backend "app\model_store.py") set-dir $Backend $ModelsDir
+  if ($LASTEXITCODE -ne 0) { exit 1 }
 }
 
 # ----------------------------------------------------------------------------------------------- tool
@@ -203,7 +230,7 @@ if errorlevel 1 exit /b 1
 function Step-Models {
   if (-not (Test-Path $VenvPy)) { throw "Run the 'venv' step first." }
   if ($SkipModels) { Say "Skipping model download (you chose to download on first use)."; return }
-  Say "Downloading model weights (about 20 GB, resumable: you can stop and re-run)..."
+  Say "Checking model weights; only missing ones are downloaded (up to about 25 GB, resumable)..."
   Run-Native $VenvPy @((Join-Path $PSScriptRoot "download_models.py"), $Backend)
 }
 
@@ -228,6 +255,7 @@ function Step-Finish {
 try {
   switch ($Step) {
     "check"      { Step-Check }
+    "modelsdir"  { Step-ModelsDir }
     "tool"       { Step-Tool }
     "venv"       { Step-Venv }
     "deps"       { Step-Deps }

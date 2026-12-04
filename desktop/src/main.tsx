@@ -34,6 +34,17 @@ const demoApi = (): NonNullable<Window["labs"]>["setup"] => {
         vendor: false,
         installed: false,
         root: "demo",
+        models: {
+          models_dir: "C:/Users/you/AppData/Local/CreativelabsStudio/models",
+          source: "new",
+          missing_gb: 18,
+          models: [
+            { key: "shape", label: "Hunyuan3D-2.1 shape", size_gb: 7, found: false, path: null },
+            { key: "paint", label: "Hunyuan3D-2.1 texture", size_gb: 6.5, found: false, path: null },
+            { key: "dino", label: "DINOv2 image encoder", size_gb: 4.5, found: false, path: null },
+            { key: "sdxl", label: "SDXL Turbo (text to image)", size_gb: 6.5, found: true, path: "demo" },
+          ],
+        },
       };
     },
     run: async (step) => {

@@ -1,6 +1,6 @@
 from enum import Enum
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class JobStatus(str, Enum):
@@ -44,6 +44,16 @@ class OptimizeMeshRequest(BaseModel):
     target_tris: int = 12000  # aim; the hard cap below is never exceeded
     max_tris: int = 15000
     resolution: int = 2048  # baked texture size
+    # source cleanup, so facets and surface noise are not baked into the normal map (applied to a copy)
+    shade_smooth: bool = True
+    smooth_passes: int = Field(0, ge=0, le=100)  # volume-preserving smoothing; 5 light, 15 medium, 40 strong
+    subdivide: int = Field(0, ge=0, le=2)  # Catmull-Clark levels, applied after smoothing
+
+
+class UnwrapMeshRequest(BaseModel):
+    mesh_job_id: str  # an optimised mesh
+    seams: list[tuple[int, int]] = Field(max_length=500_000)  # edges as vertex-index pairs of its topology
+    bake: bool = False  # False: UV preview only; True: bake the maps again into the new UVs
 
 
 class CleanMeshRequest(BaseModel):

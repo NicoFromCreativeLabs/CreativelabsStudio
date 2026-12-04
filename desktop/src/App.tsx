@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import {
   generateImage,
   generateMesh,
@@ -14,6 +14,7 @@ import {
   optimizeMesh,
   cleanMesh,
   packageUrl,
+  unwrapMesh,
   cancelJob,
   fasttrackJob,
   subscribeJobUpdates,
@@ -21,11 +22,25 @@ import {
   type Capabilities,
   type JobStatus,
   type RemeshOption,
+  DEFAULT_CLEANUP,
+  type SourceCleanup,
 } from "./api";
 import logoUrl from "./assets/logo.svg";
+import { allCommands, comboOf, isTyping, type Command } from "./commands";
+import { ConceptWorkspace } from "./components/ConceptWorkspace";
 import { ImageEditor } from "./components/ImageEditor";
 import { BusyOverlay, JobProgress, OP_TITLE, type JobOp } from "./components/JobProgress";
+import { CommandSearch, MenuBar, PopupMenu, ShortcutSheet } from "./components/Menus";
+import { ModelSidebar, type Angles } from "./components/ModelSidebar";
+import { ModelsPanel } from "./components/ModelsPanel";
+import { ModeIcon, type ShadingMode } from "./components/ShadingPie";
+import { StatusBar } from "./components/StatusBar";
 import { ThemeToggle } from "./components/ThemeToggle";
+import { UVPanel, type UvEditorHandle } from "./components/UVPanel";
+import { buildStudio, WORKSPACES, type OptLevel, type StudioContext, type Workspace } from "./studioMenus";
+import { useTheme } from "./theme";
+import { useUvWorkspace } from "./useUvWorkspace";
+import "./components/studio.css";
 import { Viewer, type GizmoMode, type ViewerHandle } from "./components/Viewer";
 
 interface StageJob {
@@ -37,6 +52,7 @@ interface StageJob {
   sourceUrl?: string | null;
   textured?: boolean;
   optimized?: boolean;
+  uvEdited?: boolean; // re-unwrapped along hand-edited seams
   info?: string | null;
   resolution?: number;
   remesh?: RemeshOption;
@@ -53,7 +69,8 @@ interface MeshVersion {
 function versionLabel(job: StageJob): string {
   if (job.optimized) {
     const tris = job.info?.match(/^([\d,]+) tris/)?.[1];
-    return tris ? `Optimized · ${tris} tris` : "Optimized";
+    const name = job.uvEdited ? "UV edit" : "Optimized";
+    return tris ? `${name} · ${tris} tris` : name;
   }
   if (job.textured) return "Textured";
   if (job.info?.startsWith("Floor plate removed")) return "Floor removed";
@@ -66,7 +83,16 @@ const OPT_LEVELS = {
   standard: { target: 12000, max: 15000, label: "Standard (<15K tris)" },
   detailed: { target: 24000, max: 30000, label: "Detailed (<30K tris)" },
 } as const;
-type OptLevel = keyof typeof OPT_LEVELS;
+const OPT_LABELS: Record<OptLevel, string> = { light: OPT_LEVELS.light.label, standard: OPT_LEVELS.standard.label, detailed: OPT_LEVELS.detailed.label };
+
+// keys that keep working while the cursor is in a text field
+const ALWAYS = new Set(["f1", "f3", "ctrl+o", "ctrl+s", "ctrl+comma", "ctrl+pageup", "ctrl+pagedown"]);
+const SHADINGS: [ShadingMode, string][] = [
+  ["wireframe", "Wireframe"],
+  ["solid", "Solid"],
+  ["material", "Material Preview"],
+  ["normal", "Normals"],
+];
 
 // These are texture bake-resolution tiers (pixels), matching SF3D's own
 // recommended default of 1024 — not a marching-cubes grid resolution.
@@ -95,8 +121,10 @@ export default function App() {
   const [artDirection, setArtDirection] = useState("");
   const [strength, setStrength] = useState(0.5);
   const [caps, setCaps] = useState<Capabilities | null>(null);
+  const [showModels, setShowModels] = useState(false);
+  const closeModels = useCallback(() => setShowModels(false), []);
   // Extra photos of the same product (real angles): used as photographic texture sources.
-  const [angles, setAngles] = useState<Partial<Record<AngleView, { jobId: string; url: string | null; busy: boolean }>>>({});
+  const [angles, setAngles] = useState<Angles>({});
   const jobMeta = useRef<Record<string, { op: JobOp; startedAt: number }>>({});
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
   const [ping, setPing] = useState(0);
@@ -106,10 +134,63 @@ export default function App() {
   const [versions, setVersions] = useState<MeshVersion[]>([]);
   const [activeVersion, setActiveVersion] = useState(-1);
   const [optLevel, setOptLevel] = useState<OptLevel>("standard");
+  const [cleanup, setCleanupState] = useState<SourceCleanup>(DEFAULT_CLEANUP);
+  const setCleanup = (change: Partial<SourceCleanup>) => setCleanupState((v) => ({ ...v, ...change }));
   const [live, setLive] = useState<JobResponse | null>(null); // latest poll of the active job (queue position etc.)
   const [editing, setEditing] = useState<{ imageUrl: string; sourceUrl: string | null } | null>(null);
 
   useEffect(() => subscribeJobUpdates(setLive), []);
+
+  const [tab, setTab] = useState<Workspace>("concept");
+  const [shading, setShading] = useState<ShadingMode>("material");
+  const [sidebar, setSidebar] = useState(true);
+  const [uvShow, setUvShow] = useState({ texture: true, stretch: false });
+  const [popup, setPopup] = useState<{ kind: "uvMapping" | "edge" | "context"; x: number; y: number } | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [sheet, setSheet] = useState(false);
+  const closePopup = useCallback(() => setPopup(null), []);
+  const closeSheet = useCallback(() => setSheet(false), []);
+  const { cycle: cycleTheme } = useTheme();
+  const pointer = useRef({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
+  const uvEditor = useRef<UvEditorHandle>(null);
+
+  const shown = versions[activeVersion]?.url === modelUrl ? versions[activeVersion] : null;
+  const uv = useUvWorkspace(
+    shown && modelUrl ? { jobId: shown.job.id, url: modelUrl, optimized: !!shown.job.optimized } : null,
+    tab === "uv" && !!modelUrl,
+  );
+
+  // entering edit mode drops the transform gizmo and shows the shape in Solid; leaving restores the shading
+  const shadingBeforeEdit = useRef<ShadingMode | null>(null);
+  useEffect(() => {
+    if (uv.editMode) {
+      setAdjustMode(false);
+      shadingBeforeEdit.current = shading;
+      if (shading === "material") setShading("solid");
+    } else if (shadingBeforeEdit.current) {
+      setShading(shadingBeforeEdit.current);
+      shadingBeforeEdit.current = null;
+    }
+  }, [uv.editMode]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // the 3D workspaces need a model, or one on its way
+  useEffect(() => {
+    if (tab !== "concept" && !modelUrl && (!meshJob || meshJob.status === "failed" || meshJob.status === "cancelled")) setTab("concept");
+  }, [tab, modelUrl, meshJob]);
+
+  function goTo(next: Workspace) {
+    setPopup(null);
+    if (next !== "model") setAdjustMode(false);
+    uv.setBoxSelecting(false);
+    uv.setHoverFace(null);
+    setTab(next);
+  }
+
+  useEffect(() => {
+    const move = (e: PointerEvent) => (pointer.current = { x: e.clientX, y: e.clientY });
+    window.addEventListener("pointermove", move, true);
+    return () => window.removeEventListener("pointermove", move, true);
+  }, []);
 
   // `?motion=full` forces animations even when the OS asks for reduced motion (testing / demos).
   useEffect(() => {
@@ -188,31 +269,13 @@ export default function App() {
     setActiveVersion(-1);
   }
 
-  // Ctrl+Z steps back to the previous version, Ctrl+Shift+Z / Ctrl+Y forward.
-  useEffect(() => {
-    const down = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || editing) return;
-      const t = e.target as HTMLElement | null;
-      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
-      const k = e.key.toLowerCase();
-      if (k === "z" && !e.shiftKey) {
-        e.preventDefault();
-        selectVersion(activeVersion - 1);
-      } else if ((k === "z" && e.shiftKey) || k === "y") {
-        e.preventDefault();
-        selectVersion(activeVersion + 1);
-      }
-    };
-    window.addEventListener("keydown", down);
-    return () => window.removeEventListener("keydown", down);
-  });
-
   async function runImageGeneration(seed?: number) {
     setError(null);
     setMeshJob(null);
     setModelUrl(null);
     clearVersions();
     setImageSource("generated");
+    setTab("concept");
     stopPolling();
     try {
       const job = await generateImage(prompt.trim(), negativePrompt, seed ?? randomSeed());
@@ -245,6 +308,7 @@ export default function App() {
     clearVersions();
     setImageSrc(null);
     setImageSource("uploaded");
+    setTab("concept");
     stopPolling();
     try {
       const job = await uploadImage(file);
@@ -305,6 +369,7 @@ export default function App() {
     try {
       const job = await generateMesh(imageJob.id, resolution, remesh, vertexCount);
       track(job.job_id, "shape");
+      setTab("model");
       setMeshJob({
         id: job.job_id,
         status: job.status,
@@ -540,6 +605,7 @@ export default function App() {
         shape: "3D shape ready",
         texture: "Textures ready",
         optimize: "Optimized asset ready",
+        unwrap: "New UVs baked",
       };
       setToast({ id: Date.now(), text: `${done[meta.op]} · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}` });
       if (meta.op !== "image" && meta.op !== "upload") setPing((n) => n + 1);
@@ -582,14 +648,16 @@ export default function App() {
   }
 
   // Blender add-on pipeline, headless: retopology (<15K tris), seams/UVs, bake maps into the new UVs.
-  async function runOptimize() {
+  async function runOptimize(chosen: OptLevel = optLevel) {
     if (!meshJob?.url) return;
     const keep = { resolution: meshJob.resolution, remesh: meshJob.remesh, vertexCount: meshJob.vertexCount, textured: meshJob.textured };
     setError(null);
     stopPolling();
     try {
-      const level = OPT_LEVELS[optLevel];
-      const job = await optimizeMesh(meshJob.id, level.target, level.max);
+      setOptLevel(chosen);
+      setTab("model");
+      const level = OPT_LEVELS[chosen];
+      const job = await optimizeMesh(meshJob.id, level.target, level.max, undefined, cleanup);
       track(job.job_id, "optimize");
       setMeshJob({ id: job.job_id, status: job.status, stage: job.stage, progress: job.progress, url: null, ...keep, optimized: true });
       cancelPoll.current = pollJob(job.job_id, async (update) => {
@@ -614,14 +682,47 @@ export default function App() {
     }
   }
 
-  async function downloadPackage() {
-    if (!meshJob?.optimized) return;
+  // Seams edited in the UV panel: unwrap along them and bake the maps again, as a new version.
+  async function runUnwrapBake() {
+    if (!meshJob?.optimized || !uv.dirty) return;
+    const keep = { resolution: meshJob.resolution, remesh: meshJob.remesh, vertexCount: meshJob.vertexCount, textured: meshJob.textured };
+    const flags = { ...keep, optimized: true, uvEdited: true };
+    setError(null);
+    stopPolling();
+    try {
+      const job = await unwrapMesh(meshJob.id, uv.pairs(), true);
+      track(job.job_id, "unwrap");
+      setMeshJob({ id: job.job_id, status: job.status, stage: job.stage, progress: job.progress, url: null, ...flags });
+      cancelPoll.current = pollJob(job.job_id, async (update) => {
+        setMeshJob({ id: update.job_id, status: update.status, stage: update.stage, progress: update.progress, url: update.mesh_url, ...flags, info: update.info });
+        if (update.status === "done" && update.mesh_url) {
+          setModelUrl(await resolveAssetUrl(update.mesh_url));
+        } else if (update.status === "failed") {
+          setError(update.error ?? "unwrapping failed");
+        }
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  function download(url: string, name: string) {
     const a = document.createElement("a");
-    a.href = await packageUrl(meshJob.id);
-    a.download = "creativelabsstudio-asset.zip";
+    a.href = url;
+    a.download = name;
     document.body.appendChild(a);
     a.click();
     a.remove();
+  }
+
+  async function downloadPackage() {
+    if (!meshJob?.optimized) return;
+    download(await packageUrl(meshJob.id), "creativelabsstudio-asset.zip");
+  }
+
+  async function downloadQuads() {
+    if (!meshJob?.optimized) return;
+    download(await resolveAssetUrl(`/api/jobs/${meshJob.id}/fbx`), "creativelabsstudio-asset-quads.fbx");
   }
 
   function reset() {
@@ -634,6 +735,7 @@ export default function App() {
     setModelUrl(null);
     setError(null);
     setImageSource(null);
+    setTab("concept");
     setArtDirection("");
     if (fileInputRef.current) fileInputRef.current.value = "";
   }
@@ -674,175 +776,158 @@ export default function App() {
     };
   }, [activeJob?.progress, activeJob?.id, activeMeta?.op]);
   const atMaxResolution = (meshJob?.resolution ?? 0) >= MAX_RESOLUTION;
+  const canPaint = !!modelUrl && !!caps?.texturing && !meshJob?.textured && !meshJob?.optimized;
+  const optimized = !!meshJob?.optimized && !!meshJob.url;
+  const remeshName = remesh === "none" ? "None" : remesh === "triangle" ? "Triangle" : "Quad";
+  const nextResolution = Math.min((meshJob?.resolution ?? DEFAULT_RESOLUTION) + RESOLUTION_STEP, MAX_RESOLUTION);
+  const finestShape = (meshJob?.resolution ?? 0) > DEFAULT_RESOLUTION;
+  const retexture =
+    caps?.textured === false
+      ? { label: finestShape ? "Finest Shape Done" : "Finer Shape (30 steps)", disabled: !modelUrl || meshBusy || !!meshJob?.textured || !!meshJob?.optimized || finestShape }
+      : { label: atMaxResolution ? "Max Texture" : `Retexture (${meshJob?.resolution ?? DEFAULT_RESOLUTION} → ${nextResolution})`, disabled: !modelUrl || meshBusy || atMaxResolution };
+
+  const shadingBeforeWire = useRef<ShadingMode>("material");
+  function toggleWireframe() {
+    if (shading === "wireframe") return setShading(shadingBeforeWire.current);
+    shadingBeforeWire.current = shading;
+    setShading("wireframe");
+  }
+
+  const openPopup = (kind: "uvMapping" | "edge" | "context", at = pointer.current) => setPopup({ kind, x: at.x, y: at.y });
+  const openContext = (x: number, y: number) => openPopup("context", { x, y });
+
+  const context: StudioContext = {
+    tab,
+    hasModel: !!modelUrl,
+    goTo,
+    newProject: reset,
+    openImage: () => fileInputRef.current?.click(),
+    imageBusy,
+    saveGlb: handleSaveAs,
+    saveFbx: downloadQuads,
+    savePackage: downloadPackage,
+    optimized,
+    generate: () => runImageGeneration(),
+    canGenerate: !imageBusy && !!prompt.trim(),
+    canReroll: !imageBusy && !meshBusy && imageSource === "generated" && !!imageSrc,
+    editImage: openEditor,
+    makeMesh: () => runMeshGeneration(),
+    hasImage: !imageBusy && !meshBusy && !!imageJob?.url,
+    undo: () => (uv.editMode ? uv.undo() : selectVersion(activeVersion - 1)),
+    redo: () => (uv.editMode ? uv.redo() : selectVersion(activeVersion + 1)),
+    canUndo: uv.editMode ? uv.canUndo : tab !== "concept" && !meshBusy && activeVersion > 0,
+    canRedo: uv.editMode ? uv.canRedo : tab !== "concept" && !meshBusy && activeVersion < versions.length - 1,
+    search: () => setSearching(true),
+    shortcuts: () => setSheet(true),
+    models: () => setShowModels(true),
+    cycleTheme,
+    shading,
+    setShading,
+    toggleWireframe,
+    viewpoint: (v) => viewerRef.current?.setViewpoint(v),
+    // Home belongs to whichever editor the pointer is over, as in Blender
+    frameAll: () => (document.querySelector(".uv-panel:hover") ? uvEditor.current?.fit() : viewerRef.current?.frame()),
+    frameSelected: () => viewerRef.current?.frame(true),
+    sidebar,
+    toggleSidebar: () => setSidebar((v) => !v),
+    adjusting: adjustMode,
+    gizmo: gizmoMode,
+    transform: (mode) => {
+      setGizmoMode(mode);
+      setAdjustMode(true);
+    },
+    endTransform: () => setAdjustMode(false),
+    clearTransform: (mode) => viewerRef.current?.resetTransform(mode),
+    meshBusy,
+    canTexture: canPaint && !meshBusy,
+    addTexture: () => {
+      goTo("model");
+      runTexture();
+    },
+    canCleanup: canPaint && !meshBusy,
+    removeFloor: runCleanup,
+    canOptimize: !!modelUrl && !!caps?.optimize && !meshJob?.optimized && !meshBusy,
+    optimize: (level) => runOptimize(level),
+    optimizeLabels: OPT_LABELS,
+    cleanup,
+    setCleanup,
+    remesh: caps && caps.remesh !== false ? { label: `Remesh (${remeshName})`, disabled: !modelUrl || meshBusy, run: runRemesh } : null,
+    retexture: { ...retexture, run: runRetexture },
+    uv,
+    applyBake: runUnwrapBake,
+    showTexture: uvShow.texture,
+    showStretch: uvShow.stretch,
+    toggleTexture: () => setUvShow((v) => ({ ...v, texture: !v.texture })),
+    toggleStretch: () => setUvShow((v) => ({ ...v, stretch: !v.stretch })),
+    fitUv: () => uvEditor.current?.fit(),
+    openUvMenu: () => openPopup("uvMapping"),
+    openEdgeMenu: () => openPopup("edge"),
+  };
+  const studio = buildStudio(context);
+
+  // One place for every hotkey: whatever the menus of this workspace offer. Registered once so it hears a key
+  // before any popup does, and reads the current menus through a ref.
+  const keys = useRef({ menus: studio.active, blocked: false });
+  keys.current = { menus: studio.active, blocked: !!editing || showModels };
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || keys.current.blocked || document.querySelector(".popup-layer, .pie-backdrop")) return;
+      const combo = comboOf(e);
+      if (isTyping(e.target) && !ALWAYS.has(combo)) return;
+      const matches = allCommands(keys.current.menus).filter((m) => m.command.keys?.includes(combo));
+      if (!matches.length) return;
+      e.preventDefault();
+      if (e.repeat && !combo.startsWith("ctrl+")) return;
+      matches.find((m) => !m.command.disabled)?.command.run();
+    };
+    window.addEventListener("keydown", down);
+    return () => window.removeEventListener("keydown", down);
+  }, []);
+
+  const find = (id: string): Command => allCommands(studio.global.concat(studio.viewport)).find((m) => m.command.id === id)!.command;
+  const inViewport = tab !== "concept";
+  const modeName = tab === "uv" ? (uv.editable || uv.loading ? "Edit Mode" : "UV View") : "Object Mode";
 
   return (
     <div className="app">
-      <header className="topbar">
+      <header className="appbar">
         <div className="brand" title="CreativelabsGTO">
           <img src={logoUrl} alt="" />
           <span>CREATIVELABS STUDIO</span>
         </div>
-        <div className="prompt-col">
-          <input
-            className="prompt-input"
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && runImageGeneration()}
-            placeholder="Describe what to generate…"
-            disabled={imageBusy}
-          />
-          <input
-            className="prompt-input negative"
-            value={negativePrompt}
-            onChange={(e) => setNegativePrompt(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && runImageGeneration()}
-            placeholder="Avoid… (optional)"
-            disabled={imageBusy}
-          />
-        </div>
-        <button className="generate-btn" onClick={() => runImageGeneration()} disabled={imageBusy || !prompt.trim()}>
-          {imageBusy ? "Generating…" : "Generate Concept"}
-        </button>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          hidden
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) runUpload(file);
-          }}
-        />
-        <button className="upload-btn" onClick={() => fileInputRef.current?.click()} disabled={imageBusy}>
-          Upload Image…
+        <MenuBar menus={studio.global} />
+        <nav className="workspaces" aria-label="Workspaces">
+          {WORKSPACES.map((w) => (
+            <button
+              key={w.id}
+              className={tab === w.id ? "on" : ""}
+              aria-current={tab === w.id ? "page" : undefined}
+              onClick={() => goTo(w.id)}
+              disabled={w.id !== "concept" && !modelUrl && !(w.id === "model" && meshBusy)}
+              title={w.id === "concept" ? "Prompt and image" : !modelUrl ? "Make a 3D model first" : "Tab switches between Model and UV Edit"}
+            >
+              {w.label}
+            </button>
+          ))}
+        </nav>
+        <span className="grow" />
+        <button className="search-hint" onClick={() => setSearching(true)}>
+          Search <kbd>F3</kbd>
         </button>
         <ThemeToggle />
       </header>
-
-      {!imageSrc && imageBusy && (
-        <div className="concept-row">
-          <div className="concept-thumb skeleton" aria-hidden="true" />
-          <div className="skeleton-lines" aria-hidden="true">
-            <i />
-            <i />
-          </div>
-        </div>
-      )}
-      {imageSrc && (
-        <div className="concept-row">
-          <img className="concept-thumb" src={imageSrc} alt="Concept" />
-          <div className="concept-actions">
-            <button onClick={openEditor} disabled={imageBusy || meshBusy} title="Mask, restore and adjust curves on this image before making 3D">
-              Edit Image…
-            </button>
-            {imageSource === "generated" && (
-              <button onClick={() => runImageGeneration()} disabled={imageBusy || meshBusy}>
-                Reroll
-              </button>
-            )}
-            {caps?.remesh !== false && (
-            <div className="remesh-group">
-              <span className="remesh-label">Remesh:</span>
-              {(["none", "triangle", "quad"] as const).map((option) => (
-                <button
-                  key={option}
-                  className={remesh === option ? "active" : ""}
-                  onClick={() => setRemesh(option)}
-                  disabled={imageBusy || meshBusy}
-                >
-                  {option === "none" ? "None" : option === "triangle" ? "Triangle" : "Quad"}
-                </button>
-              ))}
-              {remesh !== "none" && (
-                <input
-                  className="vertex-count-input"
-                  type="number"
-                  value={vertexCount}
-                  onChange={(e) => setVertexCount(Number(e.target.value))}
-                  disabled={imageBusy || meshBusy}
-                  title="Target vertex count (-1 = automatic)"
-                />
-              )}
-            </div>
-            )}
-            <button className="primary" onClick={() => runMeshGeneration()} disabled={imageBusy || meshBusy}>
-              {meshJob ? "Make 3D Again" : "Make 3D"}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {imageSrc && (
-        <div className="art-direction-row">
-          <input
-            className="prompt-input"
-            value={artDirection}
-            onChange={(e) => setArtDirection(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && runArtDirection()}
-            placeholder="Art direction (e.g. 'more weathered, add scratches')…"
-            disabled={imageBusy}
-          />
-          <label className="strength-label">
-            Change amount
-            <input
-              type="range"
-              min={0.1}
-              max={0.9}
-              step={0.05}
-              value={strength}
-              onChange={(e) => setStrength(Number(e.target.value))}
-              disabled={imageBusy}
-            />
-            <span>{strength.toFixed(2)}</span>
-          </label>
-          <button onClick={runArtDirection} disabled={imageBusy || meshBusy || !artDirection.trim()}>
-            {imageBusy ? "Applying…" : "Apply Direction"}
-          </button>
-        </div>
-      )}
-
-      {imageSrc && caps?.texturing && !meshJob?.textured && !meshJob?.optimized && (
-        <div className="angles-row">
-          <div className="angles-head">
-            <strong>More photos</strong>
-            <span>Optional. Add other photos of the same product, in any order: each is matched to the side it shows and aligned to the shape.</span>
-          </div>
-          <div className="angle-slots">
-            {(["back", "left", "right", "top", "bottom"] as AngleView[]).map((view, slot) => {
-              const a = angles[view];
-              return (
-                <label key={view} className={`angle-slot ${a?.url ? "filled" : ""} ${a?.busy ? "busy" : ""}`} title="Add another photo of the product (any angle)">
-                  {a?.url ? <img src={a.url} alt={view} /> : <span className="angle-plus">{a?.busy ? "" : "+"}</span>}
-                  <em>Photo {slot + 1}</em>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    hidden
-                    disabled={a?.busy}
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) addAngle(view, f);
-                      e.target.value = "";
-                    }}
-                  />
-                  {a?.url && (
-                    <button
-                      className="angle-x"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        removeAngle(view);
-                      }}
-                      aria-label={`Remove photo ${slot + 1}`}
-                    >
-                      ×
-                    </button>
-                  )}
-                </label>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) runUpload(file);
+          e.target.value = "";
+        }}
+      />
+      {showModels && <ModelsPanel onClose={closeModels} />}
 
       {activeJob && activeMeta && (
         <JobProgress
@@ -875,10 +960,111 @@ export default function App() {
       )}
 
       <main className="main">
-        {meshBusy && meshJob && jobMeta.current[meshJob.id] && meshJob.status === "running" && (
-          <BusyOverlay hasModel={!!modelUrl} op={jobMeta.current[meshJob.id].op} progress={meshJob.progress} />
+        {/* the 3D editors stay mounted under the Concept workspace, so the camera and view survive switching */}
+        <div className="editors" aria-hidden={!inViewport} style={inViewport ? undefined : { visibility: "hidden" }}>
+          <section className="area view3d">
+            <header className="area-header">
+              <MenuBar
+                className="mode-select"
+                menus={[
+                  {
+                    label: `${modeName} ▾`,
+                    items: [
+                      { id: "mode-object", label: "Object Mode", gesture: "Tab", checked: tab === "model", run: () => goTo("model") },
+                      { id: "mode-edit", label: "Edit Mode", gesture: "Tab", checked: tab === "uv", disabled: !modelUrl, run: () => goTo("uv") },
+                    ],
+                  },
+                ]}
+              />
+              <MenuBar menus={studio.viewport} />
+              <div className="versions" role="toolbar" aria-label="Versions">
+                {versions.length > 1 &&
+                  versions.map((v, i) => (
+                    <button
+                      key={v.job.id}
+                      className={`version-chip ${i === activeVersion ? "active" : ""} ${v.job.optimized ? "opt" : ""}`}
+                      onClick={() => selectVersion(i)}
+                      disabled={meshBusy}
+                      title={v.job.info ?? v.label}
+                    >
+                      {v.label}
+                    </button>
+                  ))}
+              </div>
+              <div className="shading-buttons" role="group" aria-label="Viewport shading">
+                {SHADINGS.map(([mode, label]) => (
+                  <button key={mode} className={shading === mode ? "on" : ""} onClick={() => setShading(mode)} title={`${label} (Z)`} aria-label={label} aria-pressed={shading === mode}>
+                    <ModeIcon mode={mode} />
+                  </button>
+                ))}
+              </div>
+            </header>
+            <div className="stage">
+              {meshBusy && meshJob && jobMeta.current[meshJob.id] && meshJob.status === "running" && (
+                <BusyOverlay hasModel={!!modelUrl} op={jobMeta.current[meshJob.id].op} progress={meshJob.progress} />
+              )}
+              {ping > 0 && <div key={ping} className="done-ping" aria-hidden="true" />}
+              {meshJob?.info && meshJob.status === "done" && <div className="asset-info">{meshJob.info}</div>}
+              <Viewer
+                ref={viewerRef}
+                meshUrl={modelUrl}
+                mode={shading}
+                onMode={setShading}
+                adjustMode={adjustMode}
+                gizmoMode={gizmoMode}
+                uv={uv}
+                onContextMenu={openContext}
+              />
+            </div>
+          </section>
+          {tab === "model" && sidebar && modelUrl && (
+            <ModelSidebar
+              textured={!!meshJob?.textured}
+              optimized={optimized}
+              busy={meshBusy}
+              texture={canPaint ? { ...find("texture"), label: "Add texture (~7 min)" } : null}
+              photos={canPaint ? { angles, add: addAngle, remove: removeAngle } : null}
+              optimize={caps?.optimize && !meshJob?.optimized ? { level: optLevel, setLevel: setOptLevel, labels: OPT_LABELS, cleanup, setCleanup, run: () => runOptimize() } : null}
+              editUvs={find("toggle-edit")}
+              exports={[find("glb"), find("fbx"), find("zip")]}
+            />
+          )}
+          {tab === "uv" && modelUrl && (
+            <UVPanel
+              ref={uvEditor}
+              uv={uv}
+              menus={studio.uvEditor}
+              busy={meshBusy}
+              showTexture={uvShow.texture}
+              showStretch={uvShow.stretch}
+              onApply={runUnwrapBake}
+              onContextMenu={openContext}
+            />
+          )}
+        </div>
+        {tab === "concept" && (
+          <ConceptWorkspace
+            prompt={prompt}
+            setPrompt={setPrompt}
+            negativePrompt={negativePrompt}
+            setNegativePrompt={setNegativePrompt}
+            artDirection={artDirection}
+            setArtDirection={setArtDirection}
+            strength={strength}
+            setStrength={setStrength}
+            remesh={caps && caps.remesh !== false ? { option: remesh, set: setRemesh, vertexCount, setVertexCount } : null}
+            imageSrc={imageSrc}
+            generated={imageSource === "generated"}
+            hasMesh={!!meshJob}
+            imageBusy={imageBusy}
+            meshBusy={meshBusy}
+            onGenerate={() => runImageGeneration()}
+            onOpenImage={() => fileInputRef.current?.click()}
+            onApplyDirection={runArtDirection}
+            onEditImage={openEditor}
+            onMake3d={() => runMeshGeneration()}
+          />
         )}
-        {ping > 0 && <div key={ping} className="done-ping" aria-hidden="true" />}
         {toast && (
           <div key={toast.id} className="toast" role="status">
             <span className="toast-check" aria-hidden="true">
@@ -887,138 +1073,22 @@ export default function App() {
             {toast.text}
           </div>
         )}
-        {meshJob?.info && meshJob.status === "done" && <div className={`asset-info ${versions.length > 1 ? "below" : ""}`}>{meshJob.info}</div>}
-        {versions.length > 1 && (
-          <div className="versions" role="toolbar" aria-label="Versions">
-            <button
-              className="version-back"
-              onClick={() => selectVersion(activeVersion - 1)}
-              disabled={meshBusy || activeVersion <= 0}
-              title="Step back to the previous version (Ctrl+Z)"
-            >
-              ↶ Back
-            </button>
-            {versions.map((v, i) => (
-              <button
-                key={v.job.id}
-                className={`version-chip ${i === activeVersion ? "active" : ""} ${v.job.optimized ? "opt" : ""}`}
-                onClick={() => selectVersion(i)}
-                disabled={meshBusy}
-                title={v.job.info ?? v.label}
-              >
-                {v.label}
-              </button>
-            ))}
-          </div>
-        )}
-        <Viewer ref={viewerRef} meshUrl={modelUrl} adjustMode={adjustMode} gizmoMode={gizmoMode} />
-        {modelUrl && (
-          <>
-            <div className="viewer-controls gizmo-group">
-              <button className={adjustMode ? "active" : ""} onClick={() => setAdjustMode((v) => !v)}>
-                {adjustMode ? "Done Adjusting" : "Adjust Orientation"}
-              </button>
-              {adjustMode && (
-                <>
-                  <button className={gizmoMode === "translate" ? "active" : ""} onClick={() => setGizmoMode("translate")}>
-                    Move
-                  </button>
-                  <button className={gizmoMode === "rotate" ? "active" : ""} onClick={() => setGizmoMode("rotate")}>
-                    Rotate
-                  </button>
-                  <button className={gizmoMode === "scale" ? "active" : ""} onClick={() => setGizmoMode("scale")}>
-                    Scale
-                  </button>
-                  <button onClick={() => viewerRef.current?.resetTransform()}>Reset</button>
-                </>
-              )}
-            </div>
-            <div className="viewer-controls generation-group">
-              {caps?.remesh !== false && (
-                <button onClick={runRemesh} disabled={meshBusy} title="Re-topologize at the same texture resolution, using the Remesh option selected above">
-                  {`Remesh (${remesh === "none" ? "None" : remesh === "triangle" ? "Triangle" : "Quad"})`}
-                </button>
-              )}
-              {caps?.texturing && (
-                <button
-                  className="primary"
-                  onClick={runTexture}
-                  disabled={meshBusy || meshJob?.textured || meshJob?.optimized}
-                  title="Paint PBR textures (albedo, metallic, roughness) onto this mesh from your image. Takes about 7 minutes; keep the app open."
-                >
-                  {meshJob?.textured ? "Textured" : "Add Texture (~7 min)"}
-                </button>
-              )}
-              {caps?.texturing && !meshJob?.textured && !meshJob?.optimized && (
-                <button
-                  onClick={runCleanup}
-                  disabled={meshBusy}
-                  title="Cut off a ground plate / floor slab that the model grew under the object. Instant; also runs automatically on new generations."
-                >
-                  Remove floor
-                </button>
-              )}
-              {caps?.optimize && !meshJob?.optimized && (
-                <select
-                  className="opt-level"
-                  value={optLevel}
-                  onChange={(e) => setOptLevel(e.target.value as OptLevel)}
-                  disabled={meshBusy}
-                  title="How much detail the optimized mesh keeps. If the result looks broken or too rough, go back and try Detailed."
-                >
-                  {(Object.keys(OPT_LEVELS) as OptLevel[]).map((k) => (
-                    <option key={k} value={k}>
-                      {OPT_LEVELS[k].label}
-                    </option>
-                  ))}
-                </select>
-              )}
-              {caps?.optimize && (
-                <button
-                  className={meshJob?.textured && !meshJob?.optimized ? "primary" : ""}
-                  onClick={runOptimize}
-                  disabled={meshBusy || meshJob?.optimized}
-                  title={
-                    meshJob?.optimized
-                      ? "This is the optimized version. Pick an earlier version in the bar at the top (or press Ctrl+Z) to go back and optimize again with another detail level."
-                      : "Retopologize under the triangle budget, create seams and UVs, and bake normal / base color / roughness / metallic / AO maps into the new UVs (Blender, about 1-2 minutes). The current version is kept: you can switch back at any time."
-                  }
-                >
-                  {meshJob?.optimized ? "Optimized" : "Optimize"}
-                </button>
-              )}
-              {meshJob?.optimized && meshJob.url && (
-                <button onClick={downloadPackage} title="Download GLB + FBX + PNG maps as a .zip">
-                  Download Package
-                </button>
-              )}
-              {caps?.textured === false ? (
-                <button
-                  onClick={runRetexture}
-                  disabled={meshBusy || meshJob?.textured || meshJob?.optimized || (meshJob?.resolution ?? 0) > DEFAULT_RESOLUTION}
-                  title="Re-generate the shape from the same image with more denoising steps (30 instead of 15). Takes about 5 minutes. This backend does not texture."
-                >
-                  {(meshJob?.resolution ?? 0) > DEFAULT_RESOLUTION ? "Finest shape done" : "Finer shape (30 steps)"}
-                </button>
-              ) : (
-                <button
-                  onClick={runRetexture}
-                  disabled={meshBusy || atMaxResolution}
-                  title="Re-bake the texture at higher resolution, keeping the same geometry/topology"
-                >
-                  {atMaxResolution
-                    ? "Max texture"
-                    : `Retexture (${meshJob?.resolution ?? DEFAULT_RESOLUTION} → ${Math.min((meshJob?.resolution ?? DEFAULT_RESOLUTION) + RESOLUTION_STEP, MAX_RESOLUTION)})`}
-                </button>
-              )}
-              <button onClick={handleSaveAs}>
-                Save As…
-              </button>
-              <button onClick={reset}>Start Over</button>
-            </div>
-          </>
-        )}
       </main>
+      <StatusBar tab={tab} uv={uv} adjusting={adjustMode} />
+
+      {popup && (
+        <PopupMenu
+          popup={{
+            title: popup.kind === "uvMapping" ? "UV Mapping" : "Edge",
+            items: studio.popups[popup.kind],
+            x: popup.x,
+            y: popup.y,
+          }}
+          onClose={closePopup}
+        />
+      )}
+      {searching && <CommandSearch menus={studio.active} onClose={() => setSearching(false)} />}
+      {sheet && <ShortcutSheet groups={studio.sheet} onClose={closeSheet} />}
     </div>
   );
 }

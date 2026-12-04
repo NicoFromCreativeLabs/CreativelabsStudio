@@ -6,6 +6,19 @@ interface BackendStatus {
 }
 
 declare global {
+interface ModelStatus {
+    models_dir: string;
+    source: string;
+    models: { key: string; label: string; size_gb: number; found: boolean; path: string | null }[];
+    missing_gb: number;
+  }
+
+  interface ImageModelChoice {
+    source: string;
+    steps: number;
+    guidance: number;
+  }
+
 interface SetupCheck {
     gpu: { name: string; vram_mb: number; driver: string } | null;
     min_vram_mb: number;
@@ -22,6 +35,7 @@ interface SetupCheck {
     vendor: boolean;
     installed: boolean;
     root: string;
+    models: ModelStatus | null;
   }
 
   interface Window {
@@ -34,6 +48,11 @@ interface SetupCheck {
         openUrl: (url: string) => Promise<void>;
         launch: () => Promise<boolean>;
         onLog: (callback: (line: string) => void) => () => void;
+      };
+      models: {
+        useFolder: () => Promise<{ ok: boolean; error?: string } | null>;
+        pickImage: (kind: "file" | "folder") => Promise<string | null>;
+        setImage: (cfg: ImageModelChoice) => Promise<{ ok: boolean; error?: string }>;
       };
       getBackendUrl: () => Promise<string>;
       saveMeshAs: (glbData: ArrayBuffer) => Promise<string | null>;

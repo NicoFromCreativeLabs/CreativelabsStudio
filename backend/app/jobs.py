@@ -56,6 +56,7 @@ class Job:
 
     info: str | None = None
     package_dir: Path | None = None
+    source_mesh: Path | None = None  # the high-poly an optimised asset was baked from
     cancel_requested: bool = False
     lock: threading.Lock = field(default_factory=threading.Lock)
 
@@ -352,35 +353,65 @@ class JobManager:
         self._jobs[job.id] = job
         return job
 
-    def create_optimize(self, mesh_job_id: str, target_tris: int, max_tris: int, resolution: int) -> Job:
+    def create_optimize(
+        self, mesh_job_id: str, target_tris: int, max_tris: int, resolution: int, cleanup: tuple[int, int, int] = (1, 0, 0)
+    ) -> Job:
         mesh_job = self.get(mesh_job_id)
         if mesh_job is None or mesh_job.mesh_path is None:
             raise ValueError("mesh job not found or not ready")
         job = Job(id=str(uuid.uuid4()), kind="mesh", source_image_job_id=mesh_job.source_image_job_id, resolution=resolution)
         self._jobs[job.id] = job
-        self._executor.submit(self._run_optimize, job, mesh_job.mesh_path, target_tris, max_tris, resolution)
+        self._executor.submit(self._run_optimize, job, mesh_job.mesh_path, target_tris, max_tris, resolution, cleanup)
         return job
 
-    def _run_optimize(self, job: Job, mesh_path: Path, target_tris: int, max_tris: int, resolution: int) -> None:
+    def _run_optimize(
+        self, job: Job, mesh_path: Path, target_tris: int, max_tris: int, resolution: int, cleanup: tuple[int, int, int]
+    ) -> None:
         if not self._begin(job):
             return
         try:
             from .optimize import run_optimize
 
             out_dir = OUTPUT_DIR / f"{job.id}_opt"
-            result = run_optimize(mesh_path, out_dir, target_tris, max_tris, resolution, self._progress_reporter(job))
-            glb = out_dir / result["glb"]
-            final = OUTPUT_DIR / f"{job.id}.glb"
-            final.write_bytes(glb.read_bytes())
-            uv = result.get("uv", {})
-            info = (
-                f"{result['tris']:,} tris, {result['faces']:,} faces - {uv.get('islands', '?')} UV islands, "
-                f"{round(uv.get('coverage', 0) * 100)}% UV coverage - {resolution}px maps"
+            result = run_optimize(
+                mesh_path, out_dir, target_tris, max_tris, resolution, self._progress_reporter(job), cleanup
             )
+            self._finish_asset(job, out_dir, result, mesh_path)
+        except JobCancelled:
+            self._finish_cancelled(job)
+        except Exception as exc:  # noqa: BLE001
             with job.lock:
-                job.mesh_path = final
+                job.status = JobStatus.FAILED
+                job.error = str(exc)
+
+    def create_unwrap(self, mesh_job_id: str, seams: list[tuple[int, int]], bake: bool) -> Job:
+        """Unwrap an optimised asset along edited seams: a quick UV preview, or (bake) a new textured version."""
+        from .optimize import SOURCE_BLEND
+
+        origin = self.get(mesh_job_id)
+        if origin is None or origin.package_dir is None or origin.source_mesh is None:
+            raise ValueError("optimise the mesh first: seams can only be edited on an optimised version")
+        if not (origin.package_dir / SOURCE_BLEND).exists():
+            raise ValueError("the files of that optimised version are gone; optimise it again")
+        job = Job(id=str(uuid.uuid4()), kind="mesh", source_image_job_id=origin.source_image_job_id, resolution=origin.resolution)
+        self._jobs[job.id] = job
+        self._executor.submit(self._run_unwrap, job, origin.source_mesh, origin.package_dir, seams, bake)
+        return job
+
+    def _run_unwrap(self, job: Job, source_mesh: Path, previous_dir: Path, seams: list[tuple[int, int]], bake: bool) -> None:
+        if not self._begin(job):
+            return
+        try:
+            from .optimize import run_unwrap
+
+            out_dir = OUTPUT_DIR / f"{job.id}_opt"
+            result = run_unwrap(source_mesh, previous_dir, out_dir, seams, bake, job.resolution, self._progress_reporter(job))
+            if bake:
+                self._finish_asset(job, out_dir, result, source_mesh)
+                return
+            with job.lock:  # preview: only the new UV layout, no mesh version
                 job.package_dir = out_dir
-                job.info = info
+                job.info = self._asset_info(result, None)
                 job.progress = 1.0
                 job.stage = "done"
                 job.status = JobStatus.DONE
@@ -390,6 +421,39 @@ class JobManager:
             with job.lock:
                 job.status = JobStatus.FAILED
                 job.error = str(exc)
+
+    @staticmethod
+    def _asset_info(result: dict, resolution: int | None) -> str:
+        uv = result.get("uv", {})
+        info = (
+            f"{result['tris']:,} tris, {result['quads']:,} quads - {uv.get('islands', '?')} UV islands, "
+            f"{round(uv.get('coverage', 0) * 100)}% UV coverage"
+        )
+        if resolution:
+            info = f"{info} - {resolution}px maps"
+        source = result.get("source", {})
+        cleaned = [
+            text
+            for text, used in (
+                ("shade smooth", source.get("source_shade_smooth")),
+                (f"{source.get('source_smooth_passes')} smoothing passes", source.get("source_smooth_passes")),
+                (f"subdivided x{source.get('source_subdivide')}", source.get("source_subdivide")),
+            )
+            if used
+        ]
+        return f"{info} - source: {', '.join(cleaned)}" if cleaned and resolution else info
+
+    def _finish_asset(self, job: Job, out_dir: Path, result: dict, source_mesh: Path) -> None:
+        final = OUTPUT_DIR / f"{job.id}.glb"
+        final.write_bytes((out_dir / result["glb"]).read_bytes())
+        with job.lock:
+            job.mesh_path = final
+            job.package_dir = out_dir
+            job.source_mesh = source_mesh
+            job.info = self._asset_info(result, job.resolution)
+            job.progress = 1.0
+            job.stage = "done"
+            job.status = JobStatus.DONE
 
     def _cache_latent(self, job_id: str, latent: Any) -> None:
         self._latents[job_id] = latent

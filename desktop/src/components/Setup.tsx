@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import logoUrl from "../assets/logo.svg";
 import { ThemeToggle } from "./ThemeToggle";
+import { ModelList } from "./ModelList";
 import "./setup.css";
 
 type Api = NonNullable<Window["labs"]>["setup"];
@@ -105,6 +106,7 @@ export function Setup({ api, onDone }: Props) {
   const [accepted, setAccepted] = useState(false);
   const [outsideTerritory, setOutsideTerritory] = useState(false);
   const [withModels, setWithModels] = useState(true);
+  const [modelsNote, setModelsNote] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const [stage, setStage] = useState(-1);
@@ -152,6 +154,16 @@ export function Setup({ api, onDone }: Props) {
   const rows = useMemo(() => (check ? rowsFor(check) : []), [check]);
   const blocking = rows.filter((r) => r.status === "missing");
   const canContinue = !!check && blocking.length === 0;
+
+  const models = check?.models ?? null;
+
+  async function useModelsFolder() {
+    setModelsNote(null);
+    const res = await window.labs?.models.useFolder();
+    if (!res) return;
+    if (res.ok) await runCheck();
+    else setModelsNote(res.error ?? "No models were found in that folder.");
+  }
 
   async function installTool(tool: string) {
     setBusyTool(tool);
@@ -305,7 +317,10 @@ export function Setup({ api, onDone }: Props) {
               </li>
               <li>
                 <strong>SDXL Turbo (Stability AI)</strong>
-                <span>Text to image. Stability AI&apos;s non-commercial research community license: commercial use needs a Stability AI membership.</span>
+                <span>Text to image. Powered by Stability AI, under the Stability AI Community License: free for non-commercial use and below US$1M yearly revenue; commercial use requires registering with Stability AI.</span>
+                <button className="link" onClick={() => api.openUrl("https://huggingface.co/stabilityai/sdxl-turbo/blob/main/LICENSE.md")}>
+                  Read the license ↗
+                </button>
               </li>
               <li>
                 <strong>DINOv2 (Meta), Real-ESRGAN, U²-Net</strong>
@@ -324,10 +339,25 @@ export function Setup({ api, onDone }: Props) {
               <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
               <span>I have read these licenses and I am allowed to use the models for my purpose.</span>
             </label>
-            <label className="accept">
-              <input type="checkbox" checked={withModels} onChange={(e) => setWithModels(e.target.checked)} />
-              <span>Download the models now (about 20 GB). Otherwise they download the first time you generate.</span>
-            </label>
+            {models && (
+              <div className="model-status">
+                <strong>{models.missing_gb === 0 ? "All models are already on this PC" : "Models on this PC"}</strong>
+                <ModelList models={models.models} />
+                <span className="model-dir">Models folder: {models.models_dir}</span>
+                {window.labs?.models && (
+                  <button className="btn small ghost" onClick={useModelsFolder} disabled={checking}>
+                    {checking ? "CHECKING…" : "USE MODELS FROM ANOTHER FOLDER…"}
+                  </button>
+                )}
+                {modelsNote && <span className="model-error">{modelsNote}</span>}
+              </div>
+            )}
+            {models?.missing_gb !== 0 && (
+              <label className="accept">
+                <input type="checkbox" checked={withModels} onChange={(e) => setWithModels(e.target.checked)} />
+                <span>Download the {models ? `missing models now (about ${models.missing_gb} GB)` : "models now (about 25 GB)"}. Otherwise they download the first time you generate.</span>
+              </label>
+            )}
             <div className="setup-actions">
               <button className="btn ghost" onClick={() => setStep(1)}>
                 ← BACK

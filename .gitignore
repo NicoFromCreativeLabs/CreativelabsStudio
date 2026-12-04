@@ -5,6 +5,8 @@ desktop/dist-electron/
 desktop/release/
 
 # Python
+**/__pycache__/
+*.pyc
 backend/.venv/
 backend/__pycache__/
 backend/**/__pycache__/

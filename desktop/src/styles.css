@@ -98,17 +98,7 @@ body {
   height: 100vh;
 }
 
-/* ================= top bar ================= */
-.topbar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 12px 16px;
-  background: var(--paper);
-  border-bottom: 1px solid var(--ink);
-}
-
+/* ================= brand ================= */
 .brand {
   display: flex;
   align-items: center;
@@ -124,95 +114,6 @@ body {
   height: 28px;
   width: auto;
   filter: var(--logo-filter); /* the logo is black; dark mode inverts it */
-}
-
-.prompt-col {
-  display: flex;
-  flex: 1;
-  min-width: 240px;
-  gap: 8px;
-}
-
-.prompt-input {
-  flex: 1;
-  min-width: 0; /* let the fields shrink instead of sliding under the buttons */
-  background: var(--paper);
-  border: 1px solid var(--ink);
-  border-radius: 0;
-  padding: 10px 12px;
-  color: var(--ink);
-  font-family: var(--body);
-  font-size: 14px;
-}
-.prompt-input::placeholder {
-  color: var(--mute);
-}
-.prompt-input.negative {
-  flex: 0.6;
-  color: var(--mute);
-}
-.prompt-input:focus {
-  outline: none;
-  box-shadow: 3px 3px 0 var(--ink);
-}
-
-/* shared button language: mono caps, 1px ink border, square; hover inverts and lifts on a hard shadow */
-.generate-btn,
-.upload-btn,
-.art-direction-row button,
-.concept-actions button {
-  font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  cursor: pointer;
-  border: 1px solid var(--ink);
-  border-radius: 0;
-  background: var(--paper);
-  color: var(--ink);
-}
-.generate-btn,
-.art-direction-row button,
-.concept-actions button.primary,
-.concept-actions button.active {
-  background: var(--ink);
-  color: var(--paper);
-}
-.generate-btn {
-  padding: 10px 18px;
-}
-.generate-btn,
-.upload-btn,
-.theme-toggle {
-  flex: none;
-}
-.upload-btn {
-  padding: 10px 16px;
-}
-.generate-btn:not(:disabled):hover,
-.upload-btn:not(:disabled):hover,
-.art-direction-row button:not(:disabled):hover,
-.concept-actions button:not(:disabled):hover {
-  background: var(--paper);
-  color: var(--ink);
-  transform: translate(-2px, -2px);
-  box-shadow: 3px 3px 0 var(--ink);
-}
-.upload-btn:not(:disabled):hover {
-  background: var(--ink);
-  color: var(--paper);
-}
-.concept-actions button:not(.primary):not(.active):not(:disabled):hover {
-  background: var(--ink);
-  color: var(--paper);
-}
-.generate-btn:disabled,
-.upload-btn:disabled,
-.art-direction-row button:disabled,
-.concept-actions button:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
 }
 
 .theme-toggle {
@@ -233,144 +134,6 @@ body {
 .theme-toggle:hover {
   background: var(--ink);
   color: var(--paper);
-}
-
-/* ================= rows under the top bar ================= */
-.concept-row {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 10px 16px;
-  background: var(--panel);
-  border-bottom: 1px solid var(--soft);
-}
-
-.concept-thumb {
-  width: 64px;
-  height: 64px;
-  border-radius: 0;
-  object-fit: cover;
-  border: 1px solid var(--ink);
-}
-
-.art-direction-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 16px;
-  background: var(--paper);
-  border-bottom: 1px solid var(--soft);
-}
-.art-direction-row .prompt-input {
-  flex: 1;
-  min-width: 200px;
-}
-.art-direction-row button {
-  padding: 10px 16px;
-  font-size: 11px;
-}
-
-.strength-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--mute);
-  white-space: nowrap;
-}
-.strength-label span {
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
-  width: 32px;
-}
-.strength-label input[type="range"],
-.editor-slider input[type="range"] {
-  accent-color: var(--ink);
-}
-
-.concept-actions {
-  display: flex;
-  gap: 8px;
-}
-.concept-actions button {
-  padding: 8px 14px;
-  font-size: 11px;
-}
-
-.remesh-group {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding-left: 8px;
-  border-left: 1px solid var(--soft);
-}
-.remesh-label {
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--mute);
-  margin-right: 2px;
-}
-.vertex-count-input {
-  width: 70px;
-  background: var(--paper);
-  border: 1px solid var(--ink);
-  border-radius: 0;
-  padding: 8px 10px;
-  color: var(--ink);
-  font-family: var(--mono);
-  font-size: 12px;
-}
-
-/* ================= viewer overlays ================= */
-.viewer-controls {
-  position: absolute;
-  bottom: 16px;
-  display: flex;
-  gap: 8px;
-  z-index: 1;
-}
-.viewer-controls.gizmo-group {
-  left: 16px;
-}
-.viewer-controls.generation-group {
-  right: 16px;
-}
-.viewer-controls button,
-.viewer-controls select.opt-level {
-  border: 1px solid var(--ink);
-  border-radius: 0;
-  padding: 10px 14px;
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  cursor: pointer;
-  background: var(--glass);
-  color: var(--ink);
-  backdrop-filter: blur(6px);
-}
-.viewer-controls select.opt-level {
-  padding: 0 10px;
-}
-.viewer-controls button.active {
-  background: var(--ink);
-  color: var(--paper);
-}
-.viewer-controls button:not(:disabled):hover {
-  background: var(--ink);
-  color: var(--paper);
-  transform: translate(-2px, -2px);
-  box-shadow: 3px 3px 0 var(--ink);
-}
-.viewer-controls button:disabled,
-.viewer-controls select.opt-level:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
 }
 
 .progress-bar {
@@ -415,6 +178,8 @@ body {
 .main {
   flex: 1;
   position: relative;
+  min-height: 0;
+  overflow: hidden; /* the "finished" ping scales past the viewer and would add a window scrollbar */
 }
 .viewer {
   position: absolute;
@@ -448,6 +213,8 @@ body {
 .editor-spacer { flex: 1; }
 .editor-slider { display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--mute); }
 .editor-slider input { width: 90px; }
+/* the default window is 1280px wide: keep the toolbar on one line there */
+@media (max-width: 1400px) { .editor-bar { gap: 8px; } .editor-slider input { width: 66px; } }
 .editor-slider span { min-width: 32px; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
 .editor-check { display: flex; align-items: center; gap: 4px; font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--mute); }
 .editor-check input { accent-color: var(--ink); }
@@ -466,11 +233,7 @@ body {
 .editor-help { font-size: 11px; color: var(--mute); margin: 6px 0 0; }
 .curve-canvas { width: 256px; height: 256px; border: 1px solid var(--ink); border-radius: 0; touch-action: none; cursor: crosshair; display: block; }
 
-/* ---- viewport shading: header buttons + Z pie ---- */
-.shading-header { position: absolute; top: 12px; right: 12px; z-index: 2; display: flex; gap: 2px; padding: 3px; background: var(--glass); border: 1px solid var(--ink); border-radius: 0; backdrop-filter: blur(6px); }
-.shading-header button { display: grid; place-items: center; width: 34px; height: 30px; border: none; border-radius: 0; background: transparent; color: var(--ink); cursor: pointer; }
-.shading-header button:hover { background: var(--veil-2); }
-.shading-header button.active { background: var(--ink); color: var(--paper); }
+/* ---- viewport shading: Z pie ---- */
 .pie-backdrop { position: absolute; inset: 0; z-index: 20; animation: pie-fade 140ms ease-out; }
 .pie { position: absolute; width: 0; height: 0; }
 .pie-ring { position: absolute; left: -104px; top: -104px; width: 208px; height: 208px; border-radius: 50%; border: 1px solid var(--ink); background: radial-gradient(circle, var(--glass) 0%, var(--veil) 62%, transparent 70%); pointer-events: none; animation: pie-ring-in 220ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both; transition: border-color 160ms, box-shadow 200ms; }
@@ -490,8 +253,6 @@ body {
 .progress-actions { position: absolute; right: 8px; top: 0; bottom: 0; display: flex; align-items: center; z-index: 1; }
 .progress-actions button { height: 18px; padding: 0 10px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; border: 1px solid var(--ink); border-radius: 999px; background: var(--paper); color: var(--ink); cursor: pointer; }
 .progress-actions button:hover { background: var(--ink); color: var(--paper); }
-
-.asset-info { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 2; padding: 5px 12px; border-radius: 999px; background: var(--glass); border: 1px solid var(--ink); color: var(--ink); font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; white-space: nowrap; pointer-events: none; }
 
 /* ================= job progress panel ================= */
 .job { padding: 12px 16px 10px; background: var(--panel); border-bottom: 1px solid var(--ink); animation: job-in .35s ease-out; }
@@ -574,16 +335,13 @@ body {
 @keyframes toast-out { to { opacity: 0; transform: translate(-50%, 10px); } }
 
 /* ================= skeletons ================= */
-.skeleton, .skeleton-lines i { position: relative; overflow: hidden; background: var(--panel-2); }
-.skeleton::after, .skeleton-lines i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, var(--veil-2) 50%, transparent 70%); transform: translateX(-100%); animation: shimmer 1.6s ease-in-out infinite; }
-.skeleton-lines { display: flex; flex-direction: column; gap: 8px; margin-left: 12px; justify-content: center; }
-.skeleton-lines i { display: block; height: 12px; width: 220px; border-radius: 0; }
-.skeleton-lines i + i { width: 150px; }
+.skeleton { position: relative; overflow: hidden; background: var(--panel-2); }
+.skeleton::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, var(--veil-2) 50%, transparent 70%); transform: translateX(-100%); animation: shimmer 1.6s ease-in-out infinite; }
 
 /* ================= button micro-interactions ================= */
 button { transition: transform .12s ease, background-color .18s ease, color .18s ease, box-shadow .18s ease, opacity .18s; }
 button:not(:disabled):active { transform: translate(0, 0) scale(.97); box-shadow: none; }
-button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .generate-btn:disabled { animation: btn-breathe 1.6s ease-in-out infinite; }
 @keyframes btn-breathe { 0%, 100% { opacity: .5; } 50% { opacity: .9; } }
 
@@ -596,11 +354,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 /* the empty-state hint must not collide with the "forming" animation */
 .busy-overlay.forming ~ .viewer .viewer-empty { display: none; }
 
-/* ================= extra angles ================= */
-.angles-row { display: flex; align-items: center; gap: 18px; padding: 8px 16px; background: var(--panel); border-bottom: 1px solid var(--soft); }
-.angles-head { display: flex; flex-direction: column; gap: 2px; max-width: 260px; }
-.angles-head strong { font-family: var(--mono); font-weight: 400; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; }
-.angles-head span { font-size: 11px; color: var(--mute); line-height: 1.35; }
+/* ================= extra photos ================= */
 .angle-slots { display: flex; gap: 10px; flex-wrap: wrap; }
 .angle-slot { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 78px; cursor: pointer; }
 .angle-slot > span.angle-plus, .angle-slot > img { display: grid; place-items: center; width: 78px; height: 52px; border-radius: 0; object-fit: contain; background: var(--paper); border: 1px dashed var(--mute); color: var(--mute); font-size: 22px; transition: border-color .15s, color .15s, transform .12s; }
@@ -610,14 +364,3 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .angle-slot em { font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em; font-style: normal; color: var(--mute); text-transform: uppercase; }
 .angle-x { position: absolute; top: -6px; right: -4px; width: 18px; height: 18px; padding: 0; border: 1px solid var(--ink); border-radius: 50%; background: var(--paper); color: var(--ink); font-size: 13px; line-height: 16px; cursor: pointer; }
 .angle-x:hover { background: var(--err); color: var(--paper); border-color: var(--err); }
-
-/* ================= versions (step back / switch to the non-optimized mesh) ================= */
-.asset-info.below { top: 56px; }
-.versions { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 4px; padding: 4px; max-width: calc(100% - 32px); overflow-x: auto; border-radius: 999px; background: var(--glass); border: 1px solid var(--ink); backdrop-filter: blur(6px); animation: job-in .3s ease-out; }
-.versions button { flex: none; height: 28px; padding: 0 12px; border: none; border-radius: 999px; background: transparent; color: var(--ink); font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; cursor: pointer; transition: background .15s, color .15s, transform .12s; }
-.versions button:not(:disabled):hover { background: var(--veil-2); }
-.versions button:not(:disabled):active { transform: scale(.96); }
-.versions button:disabled { opacity: .4; cursor: not-allowed; }
-.versions .version-back { border-right: 1px solid var(--soft); border-radius: 999px 4px 4px 999px; margin-right: 2px; }
-.versions .version-chip.active { background: var(--ink); color: var(--paper); }
-.versions .version-chip.opt:not(.active)::before { content: "◆ "; }

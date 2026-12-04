@@ -1,9 +1,12 @@
+from pathlib import Path
+
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
 
 from .jobs import job_manager
-from .optimize import available as optimize_available
+from .optimize import TOPOLOGY_JSON, available as optimize_available
+from . import model_store
 from .models import (
     CleanMeshRequest,
     GenerateImageRequest,
@@ -14,6 +17,7 @@ from .models import (
     OptimizeMeshRequest,
     RefineMeshRequest,
     TextureMeshRequest,
+    UnwrapMeshRequest,
 )
 
 app = FastAPI(title="3D Labs backend")
@@ -63,6 +67,14 @@ def capabilities() -> dict:
     backend = os.environ.get("MESH_BACKEND", "placeholder").lower()
     shape_only = backend in ("hy21", "hunyuan")
     return {"backend": backend, "textured": not shape_only, "remesh": not shape_only, "texturing": shape_only, "optimize": optimize_available()}
+
+
+@app.get("/api/models")
+def models() -> dict:
+    """Which model files were found and where, and the image model in use. Read-only on purpose: choosing a
+    model happens in the desktop app, so a web page cannot change what this server loads."""
+    backend_dir = Path(__file__).resolve().parent.parent
+    return {**model_store.status(backend_dir), "image_model": model_store.image_model()}
 
 
 @app.post("/api/jobs/{job_id}/cancel", response_model=JobResponse)
@@ -203,15 +215,53 @@ def optimize_mesh(req: OptimizeMeshRequest) -> JobResponse:
     if req.resolution not in (1024, 2048, 4096):
         raise HTTPException(400, "resolution must be 1024, 2048 or 4096")
     try:
-        job = job_manager.create_optimize(req.mesh_job_id, req.target_tris, req.max_tris, req.resolution)
+        cleanup = (int(req.shade_smooth), req.smooth_passes, req.subdivide)
+        job = job_manager.create_optimize(req.mesh_job_id, req.target_tris, req.max_tris, req.resolution, cleanup)
     except ValueError as exc:
         raise HTTPException(404, str(exc)) from exc
     return _to_response(job)
 
 
+@app.post("/api/unwrap-mesh", response_model=JobResponse)
+def unwrap_mesh(req: UnwrapMeshRequest) -> JobResponse:
+    """UV-unwrap an optimised asset along hand-edited seams (preview, or bake a new version)."""
+    if not optimize_available():
+        raise HTTPException(400, "Blender was not found (install Blender 4.2+ or set BLENDER_EXE)")
+    try:
+        job = job_manager.create_unwrap(req.mesh_job_id, req.seams, req.bake)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return _to_response(job)
+
+
+def _asset_file(job_id: str, pattern: str) -> Path:
+    job = job_manager.get(job_id)
+    if job is not None and job.package_dir is not None:
+        for f in job.package_dir.glob(pattern):
+            return f
+    raise HTTPException(404, "that file is not available for this job")
+
+
+@app.get("/api/jobs/{job_id}/topology")
+def get_topology(job_id: str) -> FileResponse:
+    """The optimised mesh as real polygons with UVs and seams (the GLB only has triangles)."""
+    return FileResponse(_asset_file(job_id, TOPOLOGY_JSON), media_type="application/json")
+
+
+@app.get("/api/jobs/{job_id}/basecolor")
+def get_basecolor(job_id: str) -> FileResponse:
+    return FileResponse(_asset_file(job_id, "*_basecolor.png"), media_type="image/png")
+
+
+@app.get("/api/jobs/{job_id}/fbx")
+def get_fbx(job_id: str) -> FileResponse:
+    """The quad mesh with its textures embedded."""
+    return FileResponse(_asset_file(job_id, "*.fbx"), media_type="application/octet-stream", filename="creativelabsstudio-asset-quads.fbx")
+
+
 @app.get("/api/jobs/{job_id}/package")
 def get_package(job_id: str) -> Response:
-    """Zip of the optimised asset: GLB + FBX + PNG maps."""
+    """Zip of the optimised asset: GLB (triangles) + FBX and OBJ (quads) + PNG maps."""
     import io
     import zipfile
 
@@ -221,7 +271,7 @@ def get_package(job_id: str) -> Response:
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for f in sorted(job.package_dir.iterdir()):
-            if f.is_file():
+            if f.is_file() and not f.name.startswith("_"):
                 z.write(f, f.name)
     return Response(
         buf.getvalue(),

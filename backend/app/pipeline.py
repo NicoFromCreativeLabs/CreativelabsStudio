@@ -30,6 +30,7 @@ and a refine pass instead of one opaque prompt-to-mesh call:
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import sys
 from abc import ABC, abstractmethod
@@ -41,10 +42,12 @@ import numpy as np
 import trimesh
 from PIL import Image
 
+from . import model_store
+
 VENDOR_DIR = Path(__file__).resolve().parent.parent / "vendor" / "TripoSR"
 SF3D_VENDOR_DIR = Path(__file__).resolve().parent.parent / "vendor" / "stable-fast-3d"
 HY21_VENDOR_DIR = Path(__file__).resolve().parent.parent / "vendor" / "Hunyuan3D-2.1" / "hy3dshape"
-HY21_MODELS_DIR = Path(__file__).resolve().parent.parent / ".hf_cache" / "hy3dgen_models"
+BACKEND_DIR = Path(__file__).resolve().parent.parent
 
 
 def normalize_mesh(mesh: trimesh.Trimesh, target_size: float = 1.6) -> trimesh.Trimesh:
@@ -786,6 +789,57 @@ class SF3DPipeline(MeshPipeline):
         return mesh
 
 
+def image_settings(has_negative: bool, default_steps: int) -> tuple[int, float]:
+    """(steps, guidance) for the active image model. SDXL Turbo needs very few steps and almost no guidance."""
+    custom = model_store.image_model()
+    if custom:
+        return custom["steps"], custom["guidance"]
+    return default_steps, 1.5 if has_negative else 0.0
+
+
+def load_image_model(source: str, device: str):
+    """A diffusers text-to-image pipeline. "" is SDXL Turbo; otherwise the user's .safetensors checkpoint,
+    diffusers folder or Hugging Face repo id. Only safetensors weights and stock pipeline code are loaded."""
+    import torch
+    from diffusers import AutoPipelineForText2Image
+
+    dtype = torch.float16 if device == "cuda" else torch.float32
+    if not source:
+        return AutoPipelineForText2Image.from_pretrained(
+            "stabilityai/sdxl-turbo", torch_dtype=dtype, variant="fp16" if device == "cuda" else None
+        )
+    kind = model_store.describe_source(source)
+    if kind == "file":
+        from diffusers import StableDiffusionPipeline, StableDiffusionXLPipeline
+
+        family = model_store.checkpoint_family(Path(source))
+        cls = StableDiffusionXLPipeline if family == "sdxl" else StableDiffusionPipeline
+        extra = {} if family == "sdxl" else {"safety_checker": None, "requires_safety_checker": False}
+        return cls.from_single_file(source, torch_dtype=dtype, use_safetensors=True, **extra)
+
+    if kind == "folder":
+        folder = Path(source)
+    else:
+        from huggingface_hub import hf_hub_download, snapshot_download
+
+        index_file = Path(hf_hub_download(source, "model_index.json"))
+        model_store.check_pipeline_index(json.loads(index_file.read_text(encoding="utf-8")))
+        weights = ["*.json", "*.txt", "*/*.json", "*/*.txt", "*/*.model"]
+        fp16 = snapshot_download(source, allow_patterns=weights + ["*/*.fp16.safetensors"])
+        folder = Path(fp16)
+        if not list(folder.glob("unet/*.fp16.safetensors")):
+            folder = Path(snapshot_download(source, allow_patterns=weights + ["*/*.safetensors"]))
+    index = json.loads((folder / "model_index.json").read_text(encoding="utf-8"))
+    model_store.check_pipeline_index(index)
+    extra = {}
+    if "safety_checker" in index and not list((folder / "safety_checker").glob("*.safetensors")):
+        extra = {"safety_checker": None, "requires_safety_checker": False}  # listed but not shipped
+    variant = "fp16" if list(folder.glob("unet/*.fp16.safetensors")) else None
+    return AutoPipelineForText2Image.from_pretrained(
+        folder, torch_dtype=dtype, variant=variant, use_safetensors=True, **extra
+    )
+
+
 class Hunyuan21Pipeline(MeshPipeline):
     """Text -> image (SDXL Turbo) -> untextured shape (Hunyuan3D-2.1 DiT), all local.
 
@@ -802,6 +856,7 @@ class Hunyuan21Pipeline(MeshPipeline):
     """
 
     _sdxl = None
+    _sdxl_source = ""
     _sdxl_img2img = None
     _hy = None
     _remover = None
@@ -813,7 +868,11 @@ class Hunyuan21Pipeline(MeshPipeline):
             raise RuntimeError(f"Hunyuan3D-2.1 not found at {HY21_VENDOR_DIR}")
         if str(HY21_VENDOR_DIR) not in sys.path:
             sys.path.insert(0, str(HY21_VENDOR_DIR))
-        os.environ.setdefault("HY3DGEN_MODELS", str(HY21_MODELS_DIR))
+        # models already on this PC are reused (see model_store); recorded so other copies find them too
+        models_dir, _ = model_store.models_dir(BACKEND_DIR)
+        os.environ.setdefault("HY3DGEN_MODELS", str(model_store.shape_root(models_dir)))
+        os.environ.setdefault("HY_PAINT_HF_HUB", str(model_store.paint_hub(models_dir)))
+        model_store.remember(BACKEND_DIR)
         # The default flash SDPA kernel isn't built for this setup; mem-efficient works.
         torch.backends.cuda.enable_flash_sdp(False)
         torch.backends.cuda.enable_mem_efficient_sdp(True)
@@ -861,30 +920,35 @@ class Hunyuan21Pipeline(MeshPipeline):
         return Hunyuan21Pipeline._hy
 
     def _load_sdxl(self):
+        """The text-to-image model: SDXL Turbo, or the one picked in the app's Models panel."""
         self._park_hy()
-        if Hunyuan21Pipeline._sdxl is None:
-            import torch
-            from diffusers import AutoPipelineForText2Image
+        custom = model_store.image_model()
+        wanted = custom["source"] if custom else ""
+        if Hunyuan21Pipeline._sdxl is not None and Hunyuan21Pipeline._sdxl_source != wanted:
+            import gc
 
-            pipe = AutoPipelineForText2Image.from_pretrained(
-                "stabilityai/sdxl-turbo",
-                torch_dtype=torch.float16 if self.device == "cuda" else torch.float32,
-                variant="fp16" if self.device == "cuda" else None,
-            )
+            import torch
+
+            Hunyuan21Pipeline._sdxl = Hunyuan21Pipeline._sdxl_img2img = None
+            gc.collect()
+            if self.device == "cuda":
+                torch.cuda.empty_cache()
+        if Hunyuan21Pipeline._sdxl is None:
+            pipe = load_image_model(wanted, self.device)
             if self.device == "cuda":
                 pipe.enable_model_cpu_offload()
             else:
                 pipe.to(self.device)
             Hunyuan21Pipeline._sdxl = pipe
+            Hunyuan21Pipeline._sdxl_source = wanted
         return Hunyuan21Pipeline._sdxl
 
     def _load_sdxl_img2img(self):
+        base = self._load_sdxl()  # also swaps models if the user picked another one
         if Hunyuan21Pipeline._sdxl_img2img is None:
             from diffusers import AutoPipelineForImage2Image
 
-            Hunyuan21Pipeline._sdxl_img2img = AutoPipelineForImage2Image.from_pipe(self._load_sdxl())
-        else:
-            self._park_hy()
+            Hunyuan21Pipeline._sdxl_img2img = AutoPipelineForImage2Image.from_pipe(base)
         return Hunyuan21Pipeline._sdxl_img2img
 
     # ---- image stages ------------------------------------------------------
@@ -898,10 +962,11 @@ class Hunyuan21Pipeline(MeshPipeline):
         if seed is not None:
             generator = generator.manual_seed(seed)
         has_negative = bool(negative_prompt and negative_prompt.strip())
+        steps, guidance = image_settings(has_negative, default_steps=4 if has_negative else 2)
         kwargs: dict[str, Any] = dict(
             prompt=prompt,
-            num_inference_steps=4 if has_negative else 2,
-            guidance_scale=1.5 if has_negative else 0.0,
+            num_inference_steps=steps,
+            guidance_scale=guidance,
             generator=generator,
         )
         if has_negative:
@@ -918,12 +983,13 @@ class Hunyuan21Pipeline(MeshPipeline):
         if seed is not None:
             generator = generator.manual_seed(seed)
         has_negative = bool(negative_prompt and negative_prompt.strip())
+        steps, guidance = image_settings(has_negative, default_steps=4)
         kwargs: dict[str, Any] = dict(
             prompt=prompt,
             image=image.convert("RGB"),
             strength=strength,
-            num_inference_steps=4,
-            guidance_scale=1.5 if has_negative else 0.0,
+            num_inference_steps=steps,
+            guidance_scale=guidance,
             generator=generator,
         )
         if has_negative:
@@ -981,7 +1047,16 @@ class Hunyuan21Pipeline(MeshPipeline):
         for extra in (backend_dir / "stubs", root, paint_dir):  # stubs: empty `bpy` the vendor imports
             if str(extra) not in sys.path:
                 sys.path.append(str(extra))
-        os.environ.setdefault("HY_PAINT_HF_HUB", str(backend_dir / ".hf_cache" / "hub"))
+        esrgan = model_store.esrgan_path(backend_dir)
+        if not esrgan.is_file():  # setup can skip the model download; the other models fetch themselves
+            import urllib.request
+
+            esrgan.parent.mkdir(parents=True, exist_ok=True)
+            part = esrgan.with_suffix(".part")
+            urllib.request.urlretrieve(
+                "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth", part
+            )
+            os.replace(part, esrgan)
 
         from torchvision_fix import apply_fix
 

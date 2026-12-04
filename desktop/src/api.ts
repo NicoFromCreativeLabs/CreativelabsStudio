@@ -1,3 +1,5 @@
+import type { TopologyData } from "./topology";
+
 export type JobStatus = "queued" | "running" | "done" | "failed" | "cancelled";
 export type JobKind = "image" | "mesh";
 export type RemeshOption = "none" | "triangle" | "quad";
@@ -185,22 +187,50 @@ export async function cleanMesh(meshJobId: string): Promise<JobResponse> {
   return postJson("/api/clean-mesh", { mesh_job_id: meshJobId });
 }
 
+/** What is done to a copy of the high-poly before remeshing and baking, so its flaws stay out of the normal map. */
+export interface SourceCleanup {
+  /** shade it smooth: generated meshes carry no normals, so every facet would be baked */
+  shadeSmooth: boolean;
+  /** volume-preserving smoothing passes against ripples and dents (0 = off) */
+  smoothing: number;
+  /** Catmull-Clark levels, applied after smoothing (0-2) */
+  subdivide: number;
+}
+
+export const DEFAULT_CLEANUP: SourceCleanup = { shadeSmooth: true, smoothing: 0, subdivide: 0 };
+
 /** Retopology under the triangle cap + UVs + baked maps (Blender add-on, headless). */
 export async function optimizeMesh(
   meshJobId: string,
   targetTris = 12000,
   maxTris = 15000,
   resolution = 2048,
+  cleanup: SourceCleanup = DEFAULT_CLEANUP,
 ): Promise<JobResponse> {
   return postJson("/api/optimize-mesh", {
     mesh_job_id: meshJobId,
     target_tris: targetTris,
     max_tris: maxTris,
     resolution,
+    shade_smooth: cleanup.shadeSmooth,
+    smooth_passes: cleanup.smoothing,
+    subdivide: cleanup.subdivide,
   });
 }
 
-/** Zip with GLB + FBX + PNG maps of an optimised job. */
+/** The optimised mesh as polygons with UVs and seams (the GLB only has triangles). */
+export async function getTopology(jobId: string): Promise<TopologyData> {
+  const res = await fetch(await resolveAssetUrl(`/api/jobs/${jobId}/topology`));
+  if (!res.ok) throw new Error(`could not read the mesh layout (${res.status})`);
+  return res.json();
+}
+
+/** Unwraps an optimised mesh along `seams`: a UV preview, or with `bake` a new textured version. */
+export async function unwrapMesh(meshJobId: string, seams: [number, number][], bake: boolean): Promise<JobResponse> {
+  return postJson("/api/unwrap-mesh", { mesh_job_id: meshJobId, seams, bake });
+}
+
+/** Zip with GLB, FBX, OBJ and PNG maps of an optimised job. */
 export async function packageUrl(jobId: string): Promise<string> {
   return resolveAssetUrl(`/api/jobs/${jobId}/package`);
 }
@@ -252,4 +282,11 @@ export function pollJob(jobId: string, onUpdate: (job: JobResponse) => void, int
   return () => {
     cancelled = true;
   };
+}
+
+export async function getModels(): Promise<ModelStatus & { image_model: ImageModelChoice | null }> {
+  const url = await baseUrl();
+  const res = await fetch(`${url}/api/models`);
+  if (!res.ok) throw new Error(`models failed: ${res.status}`);
+  return res.json();
 }

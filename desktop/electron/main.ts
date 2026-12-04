@@ -20,8 +20,8 @@ const repoRoot = path.join(__dirname, "..", "..");
 const forceSetup = process.argv.includes("--setup") || process.env.CL3D_SETUP === "1";
 
 function backendDir(): string {
-  // From a source checkout (dev or the launcher script) backend/ lives next to desktop/. Packaged builds
-  // bundle it as an extraResource (see electron-builder config) under resources/backend.
+  // From a source checkout (dev or the launcher script) backend/ lives next to desktop/. A packaged build
+  // would have to bundle it under resources/backend.
   return app.isPackaged ? path.join(process.resourcesPath, "backend") : path.join(repoRoot, "backend");
 }
 
@@ -136,6 +136,9 @@ function createWindow(): void {
       nodeIntegration: false,
     },
   });
+  // The app has its own menus and Blender-style hotkeys: without this, Alt-click would bring up the native
+  // menu bar and Ctrl +/- (grow and shrink selection) would zoom the page.
+  if (process.platform !== "darwin" && !isDev) mainWindow.removeMenu();
 
   if (isDev) {
     mainWindow.loadURL("http://localhost:5173");
@@ -158,6 +161,8 @@ const ALLOWED_LINKS = [
   "https://www.blender.org/",
   "https://visualstudio.microsoft.com/",
   "https://github.com/Tencent-Hunyuan/",
+  "https://huggingface.co/stabilityai/",
+  "https://stability.ai/",
   "https://creativelabsgto.com",
 ];
 
@@ -212,6 +217,48 @@ ipcMain.handle("setup:cancel", () => {
 ipcMain.handle("setup:open-url", (_e, url: string) => {
   if (typeof url === "string" && ALLOWED_LINKS.some((p) => url.startsWith(p))) shell.openExternal(url);
 });
+// ---------------------------------------------------------------------------------------- models
+// Paths come from native file dialogs here, and settings are written by the local script, never over HTTP.
+const modelStore = () => path.join(backendDir(), "app", "model_store.py");
+
+function lastJson<T>(out: string): T | null {
+  const line = out.split(/\r?\n/).reverse().find((l) => l.trim().startsWith("{"));
+  try {
+    return line ? (JSON.parse(line) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function pickPath(kind: "file" | "folder", title: string): Promise<string | null> {
+  const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow!, {
+    title,
+    properties: [kind === "file" ? "openFile" : "openDirectory"],
+    filters: kind === "file" ? [{ name: "Checkpoint", extensions: ["safetensors"] }] : undefined,
+  });
+  return canceled ? null : filePaths[0] ?? null;
+}
+
+ipcMain.handle("models:use-folder", async () => {
+  const dir = await pickPath("folder", "Folder that already has the Hunyuan3D models (an older CreativelabsStudio folder works)");
+  if (!dir) return null;
+  const res = await runSetup(["-Step", "modelsdir", "-ModelsDir", dir]);
+  return lastJson(res.out) ?? { ok: false, error: "Could not read that folder." };
+});
+
+ipcMain.handle("models:pick-image", (_e, kind: string) => pickPath(kind === "folder" ? "folder" : "file", "Choose your image model"));
+
+ipcMain.handle("models:set-image", (_e, cfg: { source: string; steps: number; guidance: number }) => {
+  const args = ["-I", modelStore(), "set-image", String(cfg?.source ?? ""), String(Number(cfg?.steps) || 28), String(Number(cfg?.guidance) || 0)];
+  return new Promise((resolve) => {
+    const child = spawn(venvPython(), args, { cwd: backendDir() });
+    let out = "";
+    child.stdout.on("data", (c) => (out += c.toString("utf8")));
+    child.on("error", (err) => resolve({ ok: false, error: String(err) }));
+    child.on("close", () => resolve(lastJson(out) ?? { ok: false, error: "Could not save the model choice." }));
+  });
+});
+
 ipcMain.handle("setup:launch", async () => {
   // Setup finished: bring the backend up and let the renderer reload into the real app.
   if (!backendProcess) {

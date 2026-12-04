@@ -1,0 +1,31 @@
+/* Model status list (setup wizard and Models panel) and the Models panel. Tokens come from styles.css. */
+.model-list { list-style: none; margin: 8px 0; padding: 0; font-family: var(--mono); font-size: 11px; }
+.model-list li { display: flex; align-items: baseline; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--panel-2); }
+.model-list li i { font-style: normal; width: 14px; color: var(--warn); }
+.model-list li.found i { color: var(--ok); }
+.model-list li span { flex: 1; }
+.model-list li em { font-style: normal; color: var(--mute); text-transform: uppercase; letter-spacing: 0.04em; }
+.model-dir { display: block; font-family: var(--mono); font-size: 10px; color: var(--mute); overflow-wrap: anywhere; }
+.model-status { margin: 16px 0; padding: 14px 16px; border: 1px solid var(--ink); max-width: 760px; }
+.model-status .btn { margin-top: 8px; }
+.model-error { display: block; color: var(--err); font-size: 12px; margin-top: 6px; }
+.model-ok { color: var(--ok); }
+
+.models-overlay { position: fixed; inset: 0; z-index: 40; display: flex; justify-content: center; align-items: flex-start; padding: 40px 16px; background: var(--scrim); overflow-y: auto; }
+.models-panel { width: min(640px, 100%); padding: 20px 24px 24px; background: var(--paper); color: var(--ink); border: 1px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); font-size: 13px; }
+.models-panel header { display: flex; justify-content: space-between; align-items: center; }
+.models-panel h2, .models-panel h3 { margin: 0; font-family: var(--display); font-weight: 400; text-transform: uppercase; letter-spacing: 0.03em; }
+.models-panel h3 { margin-top: 20px; font-size: 15px; }
+.models-panel p { margin: 6px 0 10px; color: var(--mute); font-size: 12px; line-height: 1.5; }
+.models-panel button { font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; padding: 8px 12px; border: 1px solid var(--ink); border-radius: 0; background: var(--paper); color: var(--ink); cursor: pointer; }
+.models-panel button.primary, .models-panel button:not(:disabled):hover { background: var(--ink); color: var(--paper); }
+.models-panel button:disabled { opacity: 0.4; cursor: not-allowed; }
+.model-choice { display: flex; gap: 8px; align-items: center; padding: 3px 0; cursor: pointer; }
+.model-own { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 4px; }
+.model-own input { padding: 8px 10px; border: 1px solid var(--ink); border-radius: 0; background: var(--paper); color: var(--ink); font-size: 12px; min-width: 0; }
+.model-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.model-row label { display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 11px; text-transform: uppercase; }
+.model-row label input { width: 72px; }
+.model-row span { flex: 1; min-width: 180px; color: var(--mute); font-size: 11px; }
+.models-panel p.model-ok { color: var(--ok); }
+.models-panel p.model-error { color: var(--err); }

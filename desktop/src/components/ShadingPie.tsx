@@ -132,8 +132,8 @@ export function ShadingPie({ container, mode, onChange }: Props) {
         setOpen(null);
         return;
       }
-      if (e.key.toLowerCase() !== "z" || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
-      if (typing() || document.querySelector(".editor-overlay")) return;
+      if (e.key.toLowerCase() !== "z" || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat) return;
+      if (typing() || document.querySelector(".editor-overlay, .models-overlay, .popup-layer")) return;
       if (!el || !pointer.current.inside) return;
       e.preventDefault();
       const r = el.getBoundingClientRect();

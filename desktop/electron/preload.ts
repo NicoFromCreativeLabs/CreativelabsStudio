@@ -20,6 +20,11 @@ contextBridge.exposeInMainWorld("labs", {
       return () => ipcRenderer.removeListener("setup:log", handler);
     },
   },
+  models: {
+    useFolder: (): Promise<unknown> => ipcRenderer.invoke("models:use-folder"),
+    pickImage: (kind: "file" | "folder"): Promise<string | null> => ipcRenderer.invoke("models:pick-image", kind),
+    setImage: (cfg: { source: string; steps: number; guidance: number }): Promise<unknown> => ipcRenderer.invoke("models:set-image", cfg),
+  },
   getBackendUrl: (): Promise<string> => ipcRenderer.invoke("backend:url"),
   saveMeshAs: (glbData: ArrayBuffer): Promise<string | null> => ipcRenderer.invoke("mesh:save-as", glbData),
   onBackendStatus: (callback: (status: BackendStatus) => void): (() => void) => {

@@ -10,8 +10,7 @@
     "dev:electron": "npm run build:electron && wait-on tcp:5173 && cross-env NODE_ENV=development electron dist-electron/main.js",
     "build:vite": "vite build",
     "build:electron": "tsc -p electron/tsconfig.json && node -e \"require('fs').writeFileSync('dist-electron/package.json', JSON.stringify({type:'commonjs'}))\"",
-    "build": "npm run build:vite && npm run build:electron",
-    "package": "npm run build && electron-builder"
+    "build": "npm run build:vite && npm run build:electron"
   },
   "devDependencies": {
     "@types/react": "^18.3.12",
@@ -19,8 +18,7 @@
     "@vitejs/plugin-react": "^4.3.4",
     "concurrently": "^9.1.0",
     "cross-env": "^7.0.3",
-    "electron": "^33.2.1",
-    "electron-builder": "^25.1.8",
+    "electron": "^45.4.1",
     "typescript": "^5.7.2",
     "vite": "^6.0.3",
     "wait-on": "^8.0.1"

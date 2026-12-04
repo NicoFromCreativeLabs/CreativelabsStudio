@@ -1,0 +1,116 @@
+/* The Blender-like frame: top bar with menus and workspace tabs, editor areas with their own headers,
+   sidebar, status bar and the Concept workspace. Tokens come from styles.css. */
+.grow { flex: 1; }
+
+/* ---- top bar ---- */
+.appbar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; min-height: 44px; padding: 0 12px; background: var(--paper); border-bottom: 1px solid var(--ink); }
+.appbar .brand { font-size: 17px; gap: 8px; }
+.appbar .brand img { height: 20px; }
+.appbar .theme-toggle { margin-left: 0; padding: 4px 10px; }
+.workspaces { display: flex; align-self: stretch; align-items: flex-end; gap: 2px; margin-left: 10px; padding-top: 8px; }
+.workspaces button { height: 100%; min-height: 32px; padding: 0 16px; border: 1px solid transparent; border-bottom: 0; background: transparent; color: var(--mute); font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; }
+.workspaces button:not(:disabled):hover { color: var(--ink); background: var(--veil); }
+.workspaces button.on, .workspaces button.on:hover { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.workspaces button:disabled { opacity: 0.35; cursor: not-allowed; }
+.workspaces button:active { transform: none; }
+.search-hint { display: flex; align-items: center; gap: 8px; height: 26px; padding: 0 10px; border: 1px solid var(--soft); background: transparent; color: var(--mute); font-family: var(--body); font-size: 12px; cursor: pointer; }
+.search-hint:hover { border-color: var(--ink); color: var(--ink); }
+.search-hint kbd { font-family: var(--mono); font-size: 10px; }
+@media (max-width: 1040px) { .appbar .brand span, .search-hint { display: none; } }
+
+/* ---- editor areas ---- */
+.editors { position: absolute; inset: 0; display: flex; min-width: 0; }
+.area { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--paper); }
+.area.view3d { flex: 1 1 0; }
+.area-header { position: relative; z-index: 6; flex: none; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 8px; background: var(--panel); border-bottom: 1px solid var(--soft); }
+.area-title { font-family: var(--display); font-size: 14px; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
+.area-note { font-family: var(--mono); font-size: 10px; text-transform: uppercase; color: var(--mute); white-space: nowrap; }
+.mode-select > .menu-slot > button { border: 1px solid var(--ink); background: var(--paper); font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; }
+.stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.chip { height: 24px; padding: 0 12px; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; cursor: pointer; }
+.chip.primary, .chip:not(:disabled):hover { background: var(--ink); color: var(--paper); }
+.chip:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.versions { flex: 1; min-width: 0; display: flex; align-items: center; gap: 2px; margin-left: 8px; overflow-x: auto; scrollbar-width: none; }
+.versions button { flex: none; height: 22px; padding: 0 10px; border: 1px solid var(--soft); border-radius: 999px; background: transparent; color: var(--ink); font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; cursor: pointer; }
+.versions button:not(:disabled):hover { border-color: var(--ink); }
+.versions button.active { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.versions button:disabled { opacity: 0.4; cursor: not-allowed; }
+.versions .version-chip.opt:not(.active)::before { content: "◆ "; }
+
+.shading-buttons { flex: none; display: flex; gap: 1px; }
+.shading-buttons button { display: grid; place-items: center; width: 28px; height: 26px; padding: 0; border: 0; background: transparent; color: var(--ink); cursor: pointer; }
+.shading-buttons button:hover { background: var(--veil-2); }
+.shading-buttons button.on { background: var(--ink); color: var(--paper); }
+.shading-buttons svg { width: 18px; height: 18px; }
+
+.asset-info { position: absolute; left: 12px; top: 8px; right: 12px; z-index: 2; font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.04em; color: var(--mute); pointer-events: none; }
+.box-select { position: absolute; inset: 0; z-index: 4; cursor: crosshair; touch-action: none; }
+.box-select i { position: absolute; border: 1px dashed var(--ink); background: var(--veil); }
+
+/* ---- model sidebar ---- */
+.sidebar { flex: 0 0 270px; overflow-y: auto; border-left: 1px solid var(--ink); background: var(--paper); }
+.sidebar section, .concept-form section { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-bottom: 1px solid var(--soft); }
+.sidebar h3, .concept-form h3 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 14px; letter-spacing: 0.04em; text-transform: uppercase; }
+.side-note { margin: 0; color: var(--mute); font-size: 11px; line-height: 1.45; }
+.sidebar h4 { margin: 4px 0 0; font-family: var(--mono); font-weight: 400; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mute); }
+.side-check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; cursor: pointer; }
+.side-check input { margin: 0; accent-color: var(--ink); }
+.choice { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.choice .segmented button { height: 26px; padding: 0 2px; font-size: 9.5px; letter-spacing: 0.04em; }
+.sidebar .angle-slots { gap: 8px; }
+.sidebar .angle-slot { width: 74px; }
+.sidebar .angle-slot > span.angle-plus, .sidebar .angle-slot > img { width: 74px; height: 46px; }
+
+.action { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 34px; padding: 6px 12px; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; text-align: left; cursor: pointer; }
+.action kbd { font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.02em; text-transform: none; opacity: 0.6; white-space: nowrap; }
+.action.primary { background: var(--ink); color: var(--paper); }
+.action:not(:disabled):hover { background: var(--ink); color: var(--paper); box-shadow: 3px 3px 0 var(--mute); transform: translate(-1px, -1px); }
+.action:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.field { width: 100%; padding: 8px 10px; border: 1px solid var(--ink); border-radius: 0; background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 13px; resize: vertical; }
+.field::placeholder { color: var(--mute); }
+.field:focus { outline: none; box-shadow: 3px 3px 0 var(--ink); }
+.field.short { width: 90px; font-family: var(--mono); font-size: 12px; }
+
+/* ---- concept workspace ---- */
+.concept { position: absolute; inset: 0; z-index: 7; display: flex; background: var(--paper); }
+.concept-form { flex: 0 0 340px; overflow-y: auto; border-right: 1px solid var(--ink); }
+.slider { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--mute); }
+.slider span { white-space: nowrap; }
+.slider input[type="range"] { flex: 1; min-width: 0; accent-color: var(--ink); }
+.slider b { font-weight: 400; color: var(--ink); font-variant-numeric: tabular-nums; }
+.segmented { display: flex; border: 1px solid var(--ink); }
+.segmented button { flex: 1; height: 30px; border: 0; background: var(--paper); color: var(--ink); font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
+.segmented button + button { border-left: 1px solid var(--ink); }
+.segmented button.on { background: var(--ink); color: var(--paper); }
+.segmented button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.concept-view { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--viewer-bg); }
+.concept-image { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.concept-image img { max-width: 100%; max-height: 100%; object-fit: contain; border: 1px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); background: #fff; }
+.concept-skeleton { width: min(70%, 440px); aspect-ratio: 1; max-height: 100%; }
+.concept-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 12px 16px 16px; }
+.concept-bar .action { min-width: 150px; }
+.concept-empty { margin: auto; padding: 24px; text-align: center; }
+.concept-empty h2 { margin: 0 0 8px; font-family: var(--display); font-weight: 400; font-size: 30px; letter-spacing: 0.03em; text-transform: uppercase; }
+.concept-empty p { margin: 0; color: var(--mute); font-size: 13px; line-height: 2; }
+.concept-empty kbd { padding: 1px 6px; border: 1px solid var(--soft); font-family: var(--mono); font-size: 11px; color: var(--ink); }
+.concept ~ .toast { bottom: 84px; }
+
+/* ---- status bar ---- */
+.statusbar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 26px; padding: 0 10px; border-top: 1px solid var(--ink); background: var(--panel); font-size: 11px; color: var(--mute); white-space: nowrap; }
+.statusbar .hints { display: flex; gap: 14px; min-width: 0; overflow: hidden; }
+.statusbar .status-right { display: flex; gap: 14px; font-variant-numeric: tabular-nums; }
+.statusbar kbd { margin-right: 5px; padding: 0 5px; border: 1px solid var(--soft); background: var(--paper); font-family: var(--mono); font-size: 10px; color: var(--ink); }
+
+/* narrow window: slimmer side areas, and the version chips give way first */
+@media (max-width: 1000px) {
+  .sidebar { flex-basis: 220px; }
+  .sidebar .action kbd { display: none; }
+  .concept-form { flex-basis: 280px; }
+  .uv-panel { flex-basis: 42%; }
+  .area-header { gap: 4px; padding: 0 4px; }
+  .area-title { display: none; }
+  .menubar > .menu-slot > button { padding: 0 6px; font-size: 12px; }
+}

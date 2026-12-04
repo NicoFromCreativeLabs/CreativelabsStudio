@@ -1,0 +1,7 @@
+/* UV editor area. Tokens come from styles.css, the area frame from studio.css. */
+.uv-panel { flex: 0 0 min(480px, 44%); border-left: 1px solid var(--ink); }
+.uv-canvas { position: relative; flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; background: var(--viewer-bg); }
+.uv-canvas canvas { display: block; cursor: crosshair; touch-action: none; }
+.uv-stats { position: absolute; left: 10px; top: 6px; right: 10px; margin: 0; font-family: var(--mono); font-size: 10px; letter-spacing: 0.04em; color: var(--mute); pointer-events: none; }
+.uv-notice { margin: 0; padding: 8px 12px; border-top: 1px solid var(--soft); color: var(--mute); font-size: 11.5px; line-height: 1.5; }
+.uv-error { color: var(--err); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 30%; overflow-y: auto; }
