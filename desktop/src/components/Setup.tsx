@@ -228,7 +228,6 @@ export function Setup({ api, onDone }: Props) {
               <span>LOCALLY</span>
             </h1>
             <div className="setup-pills">
-              <span className="pill">MEXICO, PARIS</span>
               <span className="pill solid">EST. 2024</span>
               <span className="rule" />
             </div>

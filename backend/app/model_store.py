@@ -88,6 +88,15 @@ def _snapshot(hub: Path, repo: str, files) -> Path | None:
     return None
 
 
+def find_in_hubs(models_dir: Path, repo: str, files) -> Path | None:
+    """A cached snapshot with these files, in the models folder or in the normal Hugging Face cache."""
+    for hub in (models_dir / "hub", default_hf_hub()):
+        snap = _snapshot(hub, repo, files)
+        if snap:
+            return snap
+    return None
+
+
 def find_shape_root(models_dir: Path) -> Path | None:
     """The folder to hand to HY3DGEN_MODELS."""
     for root in (models_dir / "hy3dgen_models", Path(os.path.expanduser("~")) / ".cache" / "hy3dgen"):
@@ -100,32 +109,99 @@ def shape_root(models_dir: Path) -> Path:
     return find_shape_root(models_dir) or models_dir / "hy3dgen_models"
 
 
+def _shape_snapshot(models_dir: Path) -> Path | None:
+    """The shape model as other tools download it: inside a Hugging Face cache."""
+    return find_in_hubs(models_dir, HY_REPO, [f"{SHAPE_DIR.name}/{f}" for f in SHAPE_FILES])
+
+
+def find_shape(models_dir: Path) -> Path | None:
+    """The folder that holds the shape model's files, wherever it is on this PC."""
+    root = find_shape_root(models_dir)
+    if root:
+        return root / SHAPE_DIR
+    snap = _shape_snapshot(models_dir)
+    return snap / SHAPE_DIR.name if snap else None
+
+
+def shape_source(models_dir: Path) -> str:
+    """What to load the shape model from: its repo id (looked up under HY3DGEN_MODELS) or a cached snapshot."""
+    snap = None if find_shape_root(models_dir) else _shape_snapshot(models_dir)
+    return str(snap) if snap else "tencent/Hunyuan3D-2.1"
+
+
 def paint_hub(models_dir: Path) -> Path:
-    """Paint model and DINOv2 are loaded from one Hugging Face cache folder: pick the one that has most of them."""
-    hubs = [models_dir / "hub", default_hf_hub()]
-    score = lambda h: bool(_snapshot(h, HY_REPO, PAINT_FILES)) + bool(_snapshot(h, DINO_REPO, DINO_FILES))
-    best = max(hubs, key=score)  # ties keep the models folder
-    return best if score(best) else hubs[0]
+    """The Hugging Face cache folder to load the paint model from (or to download it into)."""
+    snap = find_in_hubs(models_dir, HY_REPO, PAINT_FILES)
+    return snap.parents[2] if snap else models_dir / "hub"
+
+
+def dino_source(models_dir: Path) -> str:
+    """DINOv2 may sit in a different cache than the paint model, so load it from its own folder if there is one."""
+    snap = find_in_hubs(models_dir, DINO_REPO, DINO_FILES)
+    return str(snap) if snap else "facebook/dinov2-giant"
 
 
 def _count(models_dir: Path) -> int:
+    """How many of the three large models a models folder holds."""
     return (
-        bool(_has_all(models_dir / "hy3dgen_models" / SHAPE_DIR, SHAPE_FILES))
+        bool(
+            _has_all(models_dir / "hy3dgen_models" / SHAPE_DIR, SHAPE_FILES)
+            or _snapshot(models_dir / "hub", HY_REPO, [f"{SHAPE_DIR.name}/{f}" for f in SHAPE_FILES])
+        )
         + bool(_snapshot(models_dir / "hub", HY_REPO, PAINT_FILES))
         + bool(_snapshot(models_dir / "hub", DINO_REPO, DINO_FILES))
     )
 
 
+def _shortcut_roots(home: Path):
+    """App folders that the desktop shortcut of an earlier install points to."""
+    for desktop in (home / "Desktop", home / "OneDrive" / "Desktop"):
+        for link in desktop.glob("Creativelabs*.lnk"):
+            try:
+                data = link.read_bytes()[:65536]
+            except OSError:
+                continue
+            # a .lnk file stores its target as plain or UTF-16 text
+            for text in (data.decode("latin-1"), data.decode("utf-16-le", "ignore"), data[1:].decode("utf-16-le", "ignore")):
+                for target in re.findall(r'[A-Za-z]:\\[^\x00-\x1f"<>|*?:]+?\.bat', text):
+                    yield Path(target).parent
+
+
+def other_copies(backend_dir: Path) -> list[Path]:
+    """Model folders of other copies of the app: found through the desktop shortcut, next to this copy,
+    and in Downloads, Desktop and Documents. Covers older versions that never recorded where their models are."""
+    home = Path(os.path.expanduser("~"))
+    root = Path(backend_dir).resolve().parent
+    near = [root.parent]
+    if root.parent.name == root.name:  # an unzipped download is often a folder inside a folder of the same name
+        near.append(root.parent.parent)
+    found = [r / "backend" / ".hf_cache" for r in _shortcut_roots(home)]
+    for base in [*near, home / "Downloads", home / "Desktop", home / "Documents"]:
+        patterns = ["*/backend/.hf_cache"]
+        if base.parent != base:  # never walk two levels from the top of a drive
+            patterns.append("*/*/backend/.hf_cache")
+        for pattern in patterns:
+            try:
+                found += sorted(base.glob(pattern))
+            except OSError:
+                pass
+    own = root / "backend" / ".hf_cache"
+    return [f for f in dict.fromkeys(found) if f != own and f.is_dir()]
+
+
 def models_dir(backend_dir: Path) -> tuple[Path, str]:
     """(folder, why). A folder the user chose wins; else wherever models already are; else the shared folder."""
-    chosen = load_settings().get("models_dir")
-    if chosen and Path(chosen).is_dir():
-        return Path(chosen), "saved"
+    saved = load_settings().get("models_dir")
+    chosen = Path(saved) if saved and Path(saved).is_dir() else None
+    if chosen and _count(chosen):
+        return chosen, "saved"
     local, shared = Path(backend_dir) / ".hf_cache", user_data_dir() / "models"
-    best = max((local, shared), key=_count)
+    best = max((local, shared), key=_count)  # ties keep this copy's own folder
+    if _count(best) < 3:
+        best = max((best, *other_copies(backend_dir)), key=_count)
     if _count(best):
-        return best, "this copy" if best == local else "shared"
-    return shared, "new"
+        return best, "this copy" if best == local else "shared" if best == shared else "another copy"
+    return (chosen, "saved") if chosen else (shared, "new")
 
 
 def remember(backend_dir: Path) -> None:
@@ -166,16 +242,14 @@ def _big_file(path: Path, minimum: int) -> bool:
 def status(backend_dir: Path) -> dict:
     backend_dir = Path(backend_dir)
     folder, why = models_dir(backend_dir)
-    hub = paint_hub(folder)
     u2net = Path(os.environ.get("U2NET_HOME") or Path(os.path.expanduser("~")) / ".u2net") / "u2net.onnx"
     esrgan = next(
         (p for p in (esrgan_path(backend_dir), folder / "realesrgan" / ESRGAN_NAME) if _big_file(p, 60_000_000)), None
     )
-    shape = find_shape_root(folder)
     found = [
-        ("shape", "Hunyuan3D-2.1 shape", 7.0, shape / SHAPE_DIR if shape else None),
-        ("paint", "Hunyuan3D-2.1 texture", 6.5, _snapshot(hub, HY_REPO, PAINT_FILES)),
-        ("dino", "DINOv2 image encoder", 4.5, _snapshot(hub, DINO_REPO, DINO_FILES)),
+        ("shape", "Hunyuan3D-2.1 shape", 7.0, find_shape(folder)),
+        ("paint", "Hunyuan3D-2.1 texture", 6.5, find_in_hubs(folder, HY_REPO, PAINT_FILES)),
+        ("dino", "DINOv2 image encoder", 4.5, find_in_hubs(folder, DINO_REPO, DINO_FILES)),
         ("sdxl", "SDXL Turbo (text to image)", 6.5, _snapshot(default_hf_hub(), SDXL_REPO, SDXL_FILES)),
         ("esrgan", "Real-ESRGAN upscaler", 0.1, esrgan),
         ("u2net", "Background remover", 0.2, u2net if _big_file(u2net, 100_000_000) else None),

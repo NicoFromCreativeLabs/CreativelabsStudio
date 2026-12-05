@@ -52,8 +52,14 @@ assert found(first) == set()
 # one copy has the models; running it records the folder, and another copy then reuses them
 install_large_models(first / ".hf_cache")
 assert found(first) == {"shape", "paint", "dino"}
-assert found(second) == set(), "nothing recorded yet"
+# an older version that never recorded its folder is still found when it sits next to the new copy
+assert ms.models_dir(second) == ((first / ".hf_cache").resolve(), "another copy")
+assert found(second) == {"shape", "paint", "dino"}
+far = tmp / "elsewhere" / "deeper" / "still deeper" / "copy" / "backend"
+far.mkdir(parents=True)
+assert found(far) == set(), "too far away to be noticed, and nothing recorded yet"
 ms.remember(first)
+assert found(far) == {"shape", "paint", "dino"}
 assert found(second) == {"shape", "paint", "dino"}
 assert ms.models_dir(second) == ((first / ".hf_cache").resolve(), "saved")
 
@@ -69,6 +75,32 @@ assert ms.main(["model_store.py", "set-dir", str(second), str(tmp / "nowhere")])
 # SDXL Turbo already in the normal Hugging Face cache is found too
 make(ms.default_hf_hub() / ms.SDXL_REPO / "snapshots" / "abc", ms.SDXL_FILES)
 assert "sdxl" in found(second)
+
+# models that another tool put in the normal Hugging Face cache, in the layout huggingface_hub uses
+os.remove(ms.settings_path())
+snap = lambda repo: ms.default_hf_hub() / repo / "snapshots" / "def"
+make(snap(ms.HY_REPO), [f"hunyuan3d-dit-v2-1/{f}" for f in ms.SHAPE_FILES])
+empty = tmp / "empty"
+assert ms.shape_source(empty) == str(snap(ms.HY_REPO))
+assert ms.find_shape(empty) == snap(ms.HY_REPO) / "hunyuan3d-dit-v2-1"
+assert "shape" in found(far)
+# paint and DINOv2 may live in different caches; neither is downloaded again
+make(empty / "hub" / ms.HY_REPO / "snapshots" / "abc", ms.PAINT_FILES)
+make(snap(ms.DINO_REPO), ms.DINO_FILES)
+assert ms.paint_hub(empty) == empty / "hub"
+assert ms.dino_source(empty) == str(snap(ms.DINO_REPO))
+assert ms.paint_hub(tmp / "nothing") == tmp / "nothing" / "hub"
+
+# the desktop shortcut of an earlier install leads to its models, however deep it is (Windows shortcuts)
+if os.name == "nt":
+    old = tmp / "x" / "y" / "z" / "old app"
+    install_large_models(old / "backend" / ".hf_cache")
+    link = tmp / "home" / "Desktop" / "CreativelabsStudio.lnk"
+    link.parent.mkdir(parents=True, exist_ok=True)
+    target = str(old.resolve() / "CreativelabsStudio.bat")
+    for encoding in ("latin-1", "utf-16-le"):
+        link.write_bytes(b"L\0\0\0" + b"\1" * 72 + target.encode(encoding) + b"\0\0")
+        assert old.resolve() / "backend" / ".hf_cache" in ms.other_copies(far), encoding
 
 # the user's own image model
 assert ms.image_model() is None

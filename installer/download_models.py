@@ -38,7 +38,7 @@ def paint():
 
 
 def dino():
-    snapshot_download("facebook/dinov2-giant", cache_dir=str(hub), allow_patterns=["*.json", "*.safetensors", "*.txt"])
+    snapshot_download("facebook/dinov2-giant", cache_dir=str(folder / "hub"), allow_patterns=["*.json", "*.safetensors", "*.txt"])
 
 
 def sdxl():

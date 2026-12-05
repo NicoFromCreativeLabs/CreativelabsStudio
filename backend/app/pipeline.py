@@ -900,7 +900,7 @@ class Hunyuan21Pipeline(MeshPipeline):
             from hy3dshape.pipelines import Hunyuan3DDiTFlowMatchingPipeline
 
             pipe = Hunyuan3DDiTFlowMatchingPipeline.from_pretrained(
-                "tencent/Hunyuan3D-2.1",
+                model_store.shape_source(model_store.models_dir(BACKEND_DIR)[0]),
                 subfolder="hunyuan3d-dit-v2-1",
                 use_safetensors=False,
                 device=self.device,
@@ -1069,7 +1069,7 @@ class Hunyuan21Pipeline(MeshPipeline):
         conf.texture_size = int(os.environ.get("HY_TEXTURE_SIZE", "2048"))
         conf.realesrgan_ckpt_path = str(paint_dir / "ckpt" / "RealESRGAN_x4plus.pth")
         conf.multiview_cfg_path = str(paint_dir / "cfgs" / "hunyuan-paint-pbr.yaml")
-        conf.dino_ckpt_path = "facebook/dinov2-giant"
+        conf.dino_ckpt_path = model_store.dino_source(model_store.models_dir(backend_dir)[0])
         Hunyuan21Pipeline._paint = Hunyuan3DPaintPipeline(conf)
         return Hunyuan21Pipeline._paint
 

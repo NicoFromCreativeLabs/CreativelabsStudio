@@ -145,7 +145,7 @@ Manual install, for the curious: `installer/setup.ps1 -Step all` runs the same s
 
 ## Models
 
-**Downloaded once, shared by every copy.** Setup first looks for models that are already on your PC and downloads only what is missing. New installs keep the large models in `%LOCALAPPDATA%\CreativelabsStudio\models`. If you installed an earlier version, open it once after updating, or press **Use models from another folder** in the setup wizard and pick the old app folder. Keep that folder: the new copy reads the models from it.
+**Downloaded once, shared by every copy.** If the models are already on your PC, they are not downloaded again. Setup looks in this copy; in the shared folder `%LOCALAPPDATA%\CreativelabsStudio\models`, where new installs keep the large models; in another copy of the app that the desktop shortcut points to, or that sits next to the new one or in Downloads, Desktop or Documents; and in the normal Hugging Face and rembg caches. If it still misses yours, press **Use models from another folder** in the setup wizard and pick the old app folder. Keep that folder: the new copy reads the models from it. (The Python packages are still installed into each copy; updating a copy in place keeps those too.)
 
 **Your own image model.** **Edit › AI Models** (**Ctrl+,**) lets you replace SDXL Turbo, which makes the concept pictures, with a Stable Diffusion 1.5/2.x or SDXL model: a `.safetensors` checkpoint (for example from your ComfyUI `models/checkpoints` folder), a diffusers model folder, or a Hugging Face `owner/name`. LoRA, VAE and FLUX files are not supported, and only safetensors weights are loaded. Your model's license applies to what you make with it.
 
@@ -193,4 +193,4 @@ Issues and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Re
 
 ---
 
-CREATIVELABSGTO · MEXICO, PARIS · EST. 2024 · <https://creativelabsgto.com>
+CREATIVELABSGTO · EST. 2024 · <https://creativelabsgto.com>
